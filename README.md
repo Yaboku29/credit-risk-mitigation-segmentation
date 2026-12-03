@@ -22,11 +22,11 @@
 │   ├── data_dashboard.csv              # Data hasil pemodelan yang otomatis diekspor saat notebook di-run all
 │   └── requirements.txt                # Dependensi library untuk dashboard
 ├── notebook/
-│   └── notebook.ipynb                  # Notebook utama proyek Data Science
+│   ├── notebook.ipynb                  # Notebook utama proyek Data Science
+│   └── *.png                           # Visualisasi grafik EDA, clustering, dan evaluasi
 ├── data/
 │   └── data.csv                        # Dataset mentah nasabah (50.000 baris, 20 kolom)
-├── README.md                           # Dokumentasi komprehensif proyek
-└── *.png                               # Visualisasi grafik EDA, clustering, dan evaluasi
+└── README.md                           # Dokumentasi komprehensif proyek
 ```
 
 ---
