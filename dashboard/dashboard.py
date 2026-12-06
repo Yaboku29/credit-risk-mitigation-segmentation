@@ -382,11 +382,17 @@ with sim_col2:
 saved_loss = tp * est_loss_per_default
 leaked_loss = fn * est_loss_per_default
 
+npl_before = ((tp + fn) / len(y_true_sim) * 100) if len(y_true_sim) > 0 else 0.0
+npl_after = (fn / (tn + fn) * 100) if (tn + fn) > 0 else 0.0
+npl_reduction_pct = ((npl_before - npl_after) / npl_before * 100) if npl_before > 0 else 0.0
+target_status = "✅ Tercapai (Target ≥ 15%)" if npl_reduction_pct >= 15.0 else "⚠️ Belum Tercapai (Target ≥ 15%)"
+
 st.info(f"""
 ### 💰 Simulasi Dampak Finansial pada Threshold {threshold_slider:.2f}:
 * **Potensi Modal Terselamatkan (True Positive = {tp:,} nasabah):** **Rp {saved_loss:,.0f}** berhasil dicegah dari risiko gagal bayar.
 * **Potensi Risiko Kerugian Lolos (False Negative = {fn:,} nasabah):** **Rp {leaked_loss:,.0f}** kredit macet yang lolos pengawasan.
 * **Nasabah Lancar Terkena Pengetatan (False Positive = {fp:,} nasabah):** Potensi friksi penolakan/persyaratan ekstra pada nasabah potensial baik.
+* **Estimasi Penurunan Rasio NPL Portofolio Disetujui:** Dari **{npl_before:.1f}%** (tanpa model) menjadi **{npl_after:.1f}%** — turun **{npl_reduction_pct:.1f}%** ({target_status}).
 """)
 
 st.markdown("---")
