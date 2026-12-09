@@ -1,11 +1,11 @@
 {
-  "generated_at": "2026-12-09T15:47:53",
+  "generated_at": "2026-12-09T19:58:03",
   "dataset": "credit-risk-mitigation-segmentation",
   "versions": {
-    "python": "3.14.0",
-    "pandas": "3.0.2",
-    "numpy": "2.4.2",
-    "scikit_learn": "1.9.0"
+    "python": "3.14.7",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "scikit_learn": "1.9.1"
   },
   "n_rows": 49131,
   "n_train": 39304,
@@ -31,10 +31,15 @@
       "1": 0.86,
       "2": 0.99
     },
-    "npl15_global": 0.99
+    "npl15_global": 0.99,
+    "global_model_per_cluster": {
+      "0": 0.99,
+      "1": 0.86,
+      "2": 0.99
+    }
   },
   "metrics_test": {
-    "Hybrid awal (uncal, thr 0.50)": {
+    "Model per Segmen awal (uncal, thr 0.50)": {
       "Precision": 0.861,
       "Recall": 0.838,
       "F1": 0.85,
@@ -48,7 +53,7 @@
       "Penurunan NPL": 0.717,
       "Biaya/1000": 273.5
     },
-    "Hybrid tuning (uncal, thr 0.50)": {
+    "Model per Segmen tuning (uncal, thr 0.50)": {
       "Precision": 0.867,
       "Recall": 0.851,
       "F1": 0.859,
@@ -62,7 +67,7 @@
       "Penurunan NPL": 0.737,
       "Biaya/1000": 254.6
     },
-    "Hybrid terkalibrasi (thr 0.50)": {
+    "Model per Segmen terkalibrasi (thr 0.50)": {
       "Precision": 0.886,
       "Recall": 0.855,
       "F1": 0.87,
@@ -76,7 +81,7 @@
       "Penurunan NPL": 0.747,
       "Biaya/1000": 240.4
     },
-    "Hybrid terkalibrasi + biaya per segmen": {
+    "Model per Segmen terkalibrasi + biaya per segmen": {
       "Precision": 0.801,
       "Recall": 0.934,
       "F1": 0.862,
@@ -90,7 +95,7 @@
       "Penurunan NPL": 0.864,
       "Biaya/1000": 190.2
     },
-    "Hybrid terkalibrasi + target NPL 15% per segmen": {
+    "Model per Segmen terkalibrasi + target NPL 15% per segmen": {
       "Precision": 0.978,
       "Recall": 0.562,
       "F1": 0.714,
@@ -200,9 +205,460 @@
     "usia": 0.001
   },
   "nested_cv": {
-    "auc_hybrid_mean": 0.9462999999999999,
-    "auc_hybrid_std": 0.0023259406699225743,
+    "auc_model_per_segmen_mean": 0.9462999999999999,
+    "auc_model_per_segmen_std": 0.0023259406699225743,
     "auc_global_mean": 0.955,
     "auc_global_std": 0.0017349351572897482
+  },
+  "model_naming": {
+    "per_segment": "Model per Segmen (Cluster-then-Predict)",
+    "global": "Model Global",
+    "global_policy_by_segment": "Global + Kebijakan per Segmen"
+  },
+  "model_count": {
+    "k_means": 1,
+    "random_forest_per_segment": 3,
+    "random_forest_global": 1,
+    "total_models": 5,
+    "isotonic_calibrators_for_random_forests": 4,
+    "additional_calibrators_for_experiments": 2,
+    "calibrator_note": "Satu kalibrator isotonic menyertai setiap Random Forest; kalibrator adalah komponen tambahan, bukan model terpisah."
+  },
+  "experiment_comparison": {
+    "rules": "Varian a-c memakai probabilitas terkalibrasi, hard rule PD >= 0.99, target NPL, dan guardrail NPL per klaster; threshold dipilih dari OOF latih.",
+    "aggregate_global_reference": "Kebijakan global lama tanpa guardrail tiap klaster dilaporkan terpisah untuk mengukur subsidi silang.",
+    "variants": {
+      "a_global_satu_threshold": {
+        "Precision": 0.971,
+        "Recall": 0.661,
+        "F1": 0.786,
+        "ROC-AUC": 0.962,
+        "PR-AUC": 0.953,
+        "Brier": 0.077,
+        "FN": 1469.0,
+        "FP": 87.0,
+        "Approval": 0.7,
+        "NPL Disetujui": 0.214,
+        "Penurunan NPL": 0.516,
+        "Biaya/1000": 457.3
+      },
+      "b_global_threshold_per_segmen": {
+        "Precision": 0.972,
+        "Recall": 0.58,
+        "F1": 0.726,
+        "ROC-AUC": 0.962,
+        "PR-AUC": 0.953,
+        "Brier": 0.077,
+        "FN": 1821.0,
+        "FP": 72.0,
+        "Approval": 0.737,
+        "NPL Disetujui": 0.251,
+        "Penurunan NPL": 0.43,
+        "Biaya/1000": 563.2
+      },
+      "c_model_per_segmen_threshold_per_segmen": {
+        "Precision": 0.978,
+        "Recall": 0.562,
+        "F1": 0.714,
+        "ROC-AUC": 0.96,
+        "PR-AUC": 0.952,
+        "Brier": 0.079,
+        "FN": 1898.0,
+        "FP": 55.0,
+        "Approval": 0.746,
+        "NPL Disetujui": 0.259,
+        "Penurunan NPL": 0.413,
+        "Biaya/1000": 585.0
+      },
+      "d_global_plus_fitur_klaster": {
+        "Precision": 0.972,
+        "Recall": 0.67,
+        "F1": 0.793,
+        "ROC-AUC": 0.961,
+        "PR-AUC": 0.953,
+        "Brier": 0.077,
+        "FN": 1429.0,
+        "FP": 85.0,
+        "Approval": 0.696,
+        "NPL Disetujui": 0.209,
+        "Penurunan NPL": 0.526,
+        "Biaya/1000": 444.9
+      }
+    },
+    "thresholds": {
+      "a_global_single_with_guardrail": 0.86,
+      "global_aggregate_reference": 0.99,
+      "b_global_per_cluster": {
+        "0": 0.99,
+        "1": 0.86,
+        "2": 0.99
+      },
+      "c_segment_models": {
+        "0": 0.99,
+        "1": 0.86,
+        "2": 0.99
+      }
+    },
+    "paired_bootstrap": [
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
+        "Metrik": "ROC-AUC",
+        "Delta rata-rata": 0.0,
+        "CI 95% bawah": 0.0,
+        "CI 95% atas": 0.0,
+        "p-value bootstrap": 1.0
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
+        "Metrik": "Brier",
+        "Delta rata-rata": 0.0,
+        "CI 95% bawah": 0.0,
+        "CI 95% atas": 0.0,
+        "p-value bootstrap": 1.0
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
+        "Metrik": "Approval (%)",
+        "Delta rata-rata": -3.729103490383637,
+        "CI 95% bawah": -4.091024727790771,
+        "CI 95% atas": -3.347918998677116,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
+        "Metrik": "NPL disetujui (%)",
+        "Delta rata-rata": -3.7701251065572583,
+        "CI 95% bawah": -4.164963999670709,
+        "CI 95% atas": -3.3777420118072663,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
+        "Metrik": "Biaya/1000",
+        "Delta rata-rata": -105.69950137376615,
+        "CI 95% bawah": -116.51826600183172,
+        "CI 95% atas": -94.32176656151414,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
+        "Metrik": "ROC-AUC",
+        "Delta rata-rata": 0.002124271171269997,
+        "CI 95% bawah": 0.0010377576205490928,
+        "CI 95% atas": 0.0032607184655749077,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Brier",
+        "Delta rata-rata": -0.002159262140262011,
+        "CI 95% bawah": -0.003444153572261419,
+        "CI 95% atas": -0.0008507229280789656,
+        "p-value bootstrap": 0.003996003996003996
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Approval (%)",
+        "Delta rata-rata": -4.696245039177777,
+        "CI 95% bawah": -5.210389742546032,
+        "CI 95% atas": -4.202452426986877,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
+        "Metrik": "NPL disetujui (%)",
+        "Delta rata-rata": -4.509235454892628,
+        "CI 95% bawah": -5.040337521363366,
+        "CI 95% atas": -3.9770611016324944,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Biaya/1000",
+        "Delta rata-rata": -127.85142973440522,
+        "CI 95% bawah": -142.67070316475008,
+        "CI 95% atas": -113.05077846748763,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
+        "Metrik": "ROC-AUC",
+        "Delta rata-rata": 0.002135580432004988,
+        "CI 95% bawah": 0.0009756388875402395,
+        "CI 95% atas": 0.0033233888129556854,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Brier",
+        "Delta rata-rata": -0.0021709992988860434,
+        "CI 95% bawah": -0.0035450814808519015,
+        "CI 95% atas": -0.0008115070958259995,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Approval (%)",
+        "Delta rata-rata": -0.96365116515722,
+        "CI 95% bawah": -1.383942200061043,
+        "CI 95% atas": -0.5495064617889369,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
+        "Metrik": "NPL disetujui (%)",
+        "Delta rata-rata": -0.7366295166627347,
+        "CI 95% bawah": -1.1484257189408456,
+        "CI 95% atas": -0.34204106286075814,
+        "p-value bootstrap": 0.001998001998001998
+      },
+      {
+        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
+        "Metrik": "Biaya/1000",
+        "Delta rata-rata": -22.050473186119874,
+        "CI 95% bawah": -33.787015365829006,
+        "CI 95% atas": -10.275262033173926,
+        "p-value bootstrap": 0.001998001998001998
+      }
+    ],
+    "global_plus_cluster_feature_delta_vs_a": {
+      "roc_auc": -0.0003665392295471026,
+      "brier": 0.00018261612490115542
+    },
+    "approval_npl_per_cluster_under_global_aggregate": [
+      {
+        "Klaster": 0,
+        "Jumlah uji": 3128,
+        "Approval (%)": 91.59,
+        "NPL disetujui (%)": 19.55,
+        "Default rate segmen (%)": 26.31
+      },
+      {
+        "Klaster": 1,
+        "Jumlah uji": 4514,
+        "Approval (%)": 74.75,
+        "NPL disetujui (%)": 53.41,
+        "Default rate segmen (%)": 65.04
+      },
+      {
+        "Klaster": 2,
+        "Jumlah uji": 2185,
+        "Approval (%)": 91.85,
+        "NPL disetujui (%)": 19.83,
+        "Default rate segmen (%)": 26.36
+      }
+    ],
+    "age_fairness_within_cluster": [
+      {
+        "Klaster": 0,
+        "Kelompok usia": "<30",
+        "n": 177,
+        "Approval (%)": 90.4,
+        "NPL disetujui (%)": 16.9
+      },
+      {
+        "Klaster": 0,
+        "Kelompok usia": "30-44",
+        "n": 1803,
+        "Approval (%)": 91.3,
+        "NPL disetujui (%)": 20.5
+      },
+      {
+        "Klaster": 0,
+        "Kelompok usia": "45-59",
+        "n": 1058,
+        "Approval (%)": 91.8,
+        "NPL disetujui (%)": 18.5
+      },
+      {
+        "Klaster": 0,
+        "Kelompok usia": "60+",
+        "n": 90,
+        "Approval (%)": 96.7,
+        "NPL disetujui (%)": 17.2
+      },
+      {
+        "Klaster": 1,
+        "Kelompok usia": "<30",
+        "n": 2977,
+        "Approval (%)": 51.0,
+        "NPL disetujui (%)": 36.1
+      },
+      {
+        "Klaster": 1,
+        "Kelompok usia": "30-44",
+        "n": 1458,
+        "Approval (%)": 55.1,
+        "NPL disetujui (%)": 36.7
+      },
+      {
+        "Klaster": 1,
+        "Kelompok usia": "45-59",
+        "n": 79,
+        "Approval (%)": 60.8,
+        "NPL disetujui (%)": 41.7
+      },
+      {
+        "Klaster": 2,
+        "Kelompok usia": "<30",
+        "n": 168,
+        "Approval (%)": 92.9,
+        "NPL disetujui (%)": 34.6
+      },
+      {
+        "Klaster": 2,
+        "Kelompok usia": "30-44",
+        "n": 1226,
+        "Approval (%)": 91.1,
+        "NPL disetujui (%)": 21.5
+      },
+      {
+        "Klaster": 2,
+        "Kelompok usia": "45-59",
+        "n": 721,
+        "Approval (%)": 92.8,
+        "NPL disetujui (%)": 14.9
+      },
+      {
+        "Klaster": 2,
+        "Kelompok usia": "60+",
+        "n": 70,
+        "Approval (%)": 92.9,
+        "NPL disetujui (%)": 6.2
+      }
+    ],
+    "age_fairness_overall": [
+      {
+        "kelompok_usia": "<30",
+        "n": 3322,
+        "Approval (%)": 55.2,
+        "NPL disetujui (%)": 34.3,
+        "Flag rate (%)": 44.8
+      },
+      {
+        "kelompok_usia": "30-44",
+        "n": 4487,
+        "Approval (%)": 79.5,
+        "NPL disetujui (%)": 24.5,
+        "Flag rate (%)": 20.5
+      },
+      {
+        "kelompok_usia": "45-59",
+        "n": 1858,
+        "Approval (%)": 90.9,
+        "NPL disetujui (%)": 17.8,
+        "Flag rate (%)": 9.1
+      },
+      {
+        "kelompok_usia": "60+",
+        "n": 160,
+        "Approval (%)": 95.0,
+        "NPL disetujui (%)": 12.5,
+        "Flag rate (%)": 5.0
+      }
+    ],
+    "employment_fairness": [
+      {
+        "status_pekerjaan": "Bekerja",
+        "n": 6866,
+        "Approval (%)": 73.5,
+        "NPL disetujui (%)": 25.7,
+        "Flag rate (%)": 26.5
+      },
+      {
+        "status_pekerjaan": "Mahasiswa",
+        "n": 961,
+        "Approval (%)": 74.2,
+        "NPL disetujui (%)": 23.4,
+        "Flag rate (%)": 25.8
+      },
+      {
+        "status_pekerjaan": "Wiraswasta",
+        "n": 2000,
+        "Approval (%)": 74.2,
+        "NPL disetujui (%)": 24.1,
+        "Flag rate (%)": 25.8
+      }
+    ],
+    "age_disparity_summary": {
+      "overall_approval_gap_under_30_vs_60plus_pp": -39.8,
+      "weighted_within_cluster_absolute_gap_pp": 3.5437499999999984,
+      "interpretation": "Sebagian besar disparitas agregat konsisten dengan perbedaan komposisi klaster; selisih di dalam klaster lebih kecil."
+    },
+    "interest_rate_sensitivity": {
+      "dengan_suku_bunga": {
+        "ROC-AUC": 0.9616652007617664,
+        "Brier": 0.07700167221004857
+      },
+      "tanpa_suku_bunga": {
+        "ROC-AUC": 0.9596694069427607,
+        "Brier": 0.07888197664519919
+      },
+      "delta_tanpa_minus_dengan": {
+        "ROC-AUC": -0.00199579381900572,
+        "Brier": 0.0018803044351506232
+      },
+      "komposisi_klaster": "Tetap; eksperimen sensitivitas hanya mengeluarkan suku_bunga dari Model Global, sedangkan K-Means dipertahankan."
+    },
+    "cluster_composition_train_test": [
+      {
+        "cluster": 0,
+        "Latih (%)": 31.989110523101978,
+        "Uji (%)": 31.830670601404293,
+        "Delta uji-latih (p.p.)": -0.15843992169768484
+      },
+      {
+        "cluster": 1,
+        "Latih (%)": 45.61113372684714,
+        "Uji (%)": 45.93466978732065,
+        "Delta uji-latih (p.p.)": 0.3235360604735078
+      },
+      {
+        "cluster": 2,
+        "Latih (%)": 22.399755750050883,
+        "Uji (%)": 22.23465961127506,
+        "Delta uji-latih (p.p.)": -0.16509613877582296
+      }
+    ]
+  },
+  "model_artifact": {
+    "path": "models/credit_risk_pipeline.joblib",
+    "scorer": "models/scoring.py:skor_nasabah(df_baru)",
+    "input_features": [
+      "usia",
+      "status_pekerjaan",
+      "lama_bekerja_tahun",
+      "pendapatan_tahunan",
+      "skor_kredit",
+      "lama_riwayat_kredit_tahun",
+      "aset_tabungan",
+      "hutang_saat_ini",
+      "gagal_bayar_tercatat",
+      "tunggakan_2thn_terakhir",
+      "catatan_negatif",
+      "tipe_produk",
+      "tujuan_pinjaman",
+      "jumlah_pinjaman",
+      "suku_bunga",
+      "rasio_hutang_terhadap_pendapatan",
+      "rasio_pinjaman_terhadap_pendapatan",
+      "rasio_pembayaran_terhadap_pendapatan"
+    ],
+    "model_feature_order": [
+      "skor_kredit",
+      "rasio_hutang_terhadap_pendapatan",
+      "beban_finansial_total",
+      "suku_bunga",
+      "lama_riwayat_kredit_tahun",
+      "gagal_bayar_tercatat",
+      "tunggakan_2thn_terakhir",
+      "usia",
+      "lama_bekerja_tahun",
+      "rasio_tabungan_terhadap_pinjaman",
+      "pendapatan_tahunan",
+      "aset_tabungan",
+      "tujuan_pinjaman_Konsolidasi Hutang",
+      "catatan_negatif"
+    ]
   }
 }

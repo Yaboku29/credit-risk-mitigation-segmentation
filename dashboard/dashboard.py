@@ -146,6 +146,16 @@ NPL15_PER_CLUSTER = {
     for k, v in thresholds_meta.get("npl15_per_cluster", DEFAULT_NPL15_PER_CLUSTER).items()
 }
 NPL15_GLOBAL = float(thresholds_meta.get("npl15_global", DEFAULT_NPL15_GLOBAL))
+experiment_thresholds = metadata.get("experiment_comparison", {}).get("thresholds", {})
+GLOBAL_MODEL_PER_CLUSTER = {
+    int(k): float(v)
+    for k, v in thresholds_meta.get(
+        "global_model_per_cluster", NPL15_PER_CLUSTER
+    ).items()
+}
+GLOBAL_MODEL_SINGLE = float(
+    experiment_thresholds.get("a_global_single_with_guardrail", NPL15_GLOBAL)
+)
 COST_PER_CLUSTER = {
     int(k): float(v)
     for k, v in thresholds_meta.get("cost_optimal", DEFAULT_COST_PER_CLUSTER).items()
@@ -352,6 +362,10 @@ st.markdown(
     "pada nasabah yang **disetujui** (prediksi lancar), bukan pada seluruh portofolio. "
     "Threshold rekomendasi dipilih pada OOF data latih; data uji hanya untuk evaluasi."
 )
+st.caption(
+    "Pada kebijakan global agregat, threshold tetap 0,99 untuk target 5%–20%; "
+    "pengetatan tambahan terjadi pada Cluster 1 dalam kebijakan per segmen."
+)
 
 if metadata:
     st.caption(
@@ -366,6 +380,12 @@ sim_col1, sim_col2 = st.columns([1, 2])
 
 with sim_col1:
     st.markdown("##### Parameter Simulasi")
+    pilihan_model_skor = st.radio(
+        "Model skoring:",
+        ["Model Global", "Model per Segmen (Cluster-then-Predict)"],
+        index=0,
+    )
+    gunakan_model_global = pilihan_model_skor == "Model Global"
     sumber_threshold = st.radio(
         "Dasar threshold:",
         ["Rekomendasi target NPL 15%", "Manual"],
@@ -374,23 +394,35 @@ with sim_col1:
     per_segmen = st.toggle("Threshold berbeda per segmen", value=True)
 
     if per_segmen:
-        default_thr = NPL15_PER_CLUSTER if sumber_threshold.startswith("Rekomendasi") else COST_PER_CLUSTER
+        if sumber_threshold.startswith("Rekomendasi"):
+            default_thr = (
+                GLOBAL_MODEL_PER_CLUSTER if gunakan_model_global else NPL15_PER_CLUSTER
+            )
+        elif gunakan_model_global:
+            default_thr = {
+                int(c): COST_GLOBAL for c in df_master["cluster"].unique()
+            }
+        else:
+            default_thr = COST_PER_CLUSTER
         thresholds = {}
         for c in sorted(df_master["cluster"].unique()):
             thresholds[int(c)] = st.slider(
                 f"Threshold Cluster {int(c)}",
                 min_value=0.05, max_value=1.00,
                 value=float(np.clip(default_thr.get(int(c), 0.50), 0.05, 1.00)), step=0.01,
-                key=f"thr_cluster_{int(c)}_{sumber_threshold}",
+                key=f"thr_cluster_{int(c)}_{sumber_threshold}_{pilihan_model_skor}",
             )
         global_threshold = NPL15_GLOBAL
         threshold_desc = " · ".join(f"C{c}={t:.2f}" for c, t in thresholds.items())
     else:
-        default_global = NPL15_GLOBAL if sumber_threshold.startswith("Rekomendasi") else COST_GLOBAL
+        if sumber_threshold.startswith("Rekomendasi"):
+            default_global = GLOBAL_MODEL_SINGLE if gunakan_model_global else NPL15_GLOBAL
+        else:
+            default_global = COST_GLOBAL
         global_threshold = st.slider(
             "Threshold global", min_value=0.05, max_value=1.00,
             value=float(np.clip(default_global, 0.05, 1.00)), step=0.01,
-            key=f"thr_global_{sumber_threshold}",
+            key=f"thr_global_{sumber_threshold}_{pilihan_model_skor}",
         )
         thresholds = None
         threshold_desc = f"Global={global_threshold:.2f}"
@@ -418,8 +450,9 @@ with sim_col1:
         help="Biaya peluang (opportunity cost) ketika nasabah lancar ditolak.",
     )
 
-# Prediksi memakai threshold per segmen (bila dipilih) atau threshold global.
-proba_col = df_filtered["proba_macet"].astype(float)
+# Prediksi memakai probabilitas dari model yang dipilih.
+nama_kolom_proba = "proba_macet_global" if gunakan_model_global else "proba_macet"
+proba_col = df_filtered[nama_kolom_proba].astype(float)
 if thresholds is not None:
     threshold_observation = (
         df_filtered["cluster"].map(thresholds).fillna(global_threshold).astype(float)
@@ -522,9 +555,9 @@ st.caption(
 )
 
 # ------------------------------------------------------------
-# Perbandingan hybrid vs global pada kebijakan NPL 15%
+# Perbandingan model dan kebijakan pada target NPL 15%
 # ------------------------------------------------------------
-st.markdown("##### 🔍 Pembanding: Hybrid per Segmen vs Satu Model Global (target NPL 15%)")
+st.markdown("##### 🔍 Pembanding: Model Global dan Kebijakan per Segmen (target NPL 15%)")
 
 
 def ringkas_kebijakan(y, proba, cluster, thresholds_map, global_thr):
@@ -549,16 +582,43 @@ def ringkas_kebijakan(y, proba, cluster, thresholds_map, global_thr):
 
 perbandingan = pd.DataFrame(
     {
-        "Hybrid per segmen (NPL 15%)": ringkas_kebijakan(
+        "Model per Segmen (Cluster-then-Predict) + kebijakan per segmen": ringkas_kebijakan(
             y_true_sim, y_prob_sim, df_filtered["cluster"], NPL15_PER_CLUSTER, NPL15_GLOBAL
         ),
-        "Global (NPL 15%)": ringkas_kebijakan(
+        "Global + Kebijakan per Segmen": ringkas_kebijakan(
             y_true_sim, df_filtered["proba_macet_global"].values,
-            df_filtered["cluster"], None, NPL15_GLOBAL
+            df_filtered["cluster"], GLOBAL_MODEL_PER_CLUSTER, NPL15_GLOBAL
         ),
     }
 ).T
 st.dataframe(perbandingan, use_container_width=True)
+
+experiment_comparison = metadata.get("experiment_comparison", {})
+variant_metrics = experiment_comparison.get("variants", {})
+variant_labels = {
+    "a_global_satu_threshold": "a) Model Global + satu threshold",
+    "b_global_threshold_per_segmen": "b) Model Global + threshold per segmen",
+    "c_model_per_segmen_threshold_per_segmen": (
+        "c) Model per Segmen + threshold per segmen"
+    ),
+    "d_global_plus_fitur_klaster": "d) Model Global + fitur klaster one-hot",
+}
+if variant_metrics:
+    st.markdown("##### Perbandingan adil pada data uji")
+    rows = []
+    for key, label in variant_labels.items():
+        metrics = variant_metrics.get(key)
+        if metrics is not None:
+            rows.append({
+                "Varian": label,
+                "Approval (%)": 100 * metrics.get("Approval", 0),
+                "NPL disetujui (%)": 100 * metrics.get("NPL Disetujui", 0),
+                "Penurunan NPL (%)": 100 * metrics.get("Penurunan NPL", 0),
+                "ROC-AUC": metrics.get("ROC-AUC"),
+                "Brier": metrics.get("Brier"),
+            })
+    if rows:
+        st.dataframe(pd.DataFrame(rows).set_index("Varian"), use_container_width=True)
 
 if policy_df is not None and not policy_df.empty:
     st.markdown("##### 📉 Frontier: Approval Rate vs Target Penurunan NPL (data uji)")
