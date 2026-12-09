@@ -1,0 +1,9 @@
+# Dependensi lengkap proyek (notebook + dashboard + pengujian)
+# Versi minimum mengikuti fitur yang benar-benar dipakai; batas atas menjaga kompatibilitas.
+-r dashboard/requirements.txt
+
+scipy>=1.10,<2
+nbformat>=5.9,<6
+nbconvert>=7.0,<8
+ipykernel>=6.0,<8
+pytest>=7.0,<10

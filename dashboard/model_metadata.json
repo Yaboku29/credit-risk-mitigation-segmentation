@@ -1,0 +1,208 @@
+{
+  "generated_at": "2026-12-09T15:47:53",
+  "dataset": "credit-risk-mitigation-segmentation",
+  "versions": {
+    "python": "3.14.0",
+    "pandas": "3.0.2",
+    "numpy": "2.4.2",
+    "scikit_learn": "1.9.0"
+  },
+  "n_rows": 49131,
+  "n_train": 39304,
+  "n_test": 9827,
+  "baseline_npl_train": 0.44115102788520255,
+  "baseline_npl_test": 0.4411315762694617,
+  "npl_target_reduction": 0.15,
+  "calibration": "isotonic regression (OOF data latih, per segmen dan global)",
+  "cluster_names": {
+    "0": "Cluster 0 (Menengah / Standar)",
+    "1": "Cluster 1 (High Risk / Rawan)",
+    "2": "Cluster 2 (Mapan / Established)"
+  },
+  "thresholds": {
+    "cost_optimal": {
+      "0": 0.25,
+      "1": 0.25,
+      "2": 0.24
+    },
+    "cost_optimal_global": 0.23,
+    "npl15_per_cluster": {
+      "0": 0.99,
+      "1": 0.86,
+      "2": 0.99
+    },
+    "npl15_global": 0.99
+  },
+  "metrics_test": {
+    "Hybrid awal (uncal, thr 0.50)": {
+      "Precision": 0.861,
+      "Recall": 0.838,
+      "F1": 0.85,
+      "ROC-AUC": 0.946,
+      "PR-AUC": 0.94,
+      "Brier": 0.1,
+      "FN": 701.0,
+      "FP": 585.0,
+      "Approval": 0.571,
+      "NPL Disetujui": 0.125,
+      "Penurunan NPL": 0.717,
+      "Biaya/1000": 273.5
+    },
+    "Hybrid tuning (uncal, thr 0.50)": {
+      "Precision": 0.867,
+      "Recall": 0.851,
+      "F1": 0.859,
+      "ROC-AUC": 0.952,
+      "PR-AUC": 0.946,
+      "Brier": 0.09,
+      "FN": 646.0,
+      "FP": 564.0,
+      "Approval": 0.567,
+      "NPL Disetujui": 0.116,
+      "Penurunan NPL": 0.737,
+      "Biaya/1000": 254.6
+    },
+    "Hybrid terkalibrasi (thr 0.50)": {
+      "Precision": 0.886,
+      "Recall": 0.855,
+      "F1": 0.87,
+      "ROC-AUC": 0.96,
+      "PR-AUC": 0.952,
+      "Brier": 0.079,
+      "FN": 629.0,
+      "FP": 475.0,
+      "Approval": 0.575,
+      "NPL Disetujui": 0.111,
+      "Penurunan NPL": 0.747,
+      "Biaya/1000": 240.4
+    },
+    "Hybrid terkalibrasi + biaya per segmen": {
+      "Precision": 0.801,
+      "Recall": 0.934,
+      "F1": 0.862,
+      "ROC-AUC": 0.96,
+      "PR-AUC": 0.952,
+      "Brier": 0.079,
+      "FN": 287.0,
+      "FP": 1008.0,
+      "Approval": 0.485,
+      "NPL Disetujui": 0.06,
+      "Penurunan NPL": 0.864,
+      "Biaya/1000": 190.2
+    },
+    "Hybrid terkalibrasi + target NPL 15% per segmen": {
+      "Precision": 0.978,
+      "Recall": 0.562,
+      "F1": 0.714,
+      "ROC-AUC": 0.96,
+      "PR-AUC": 0.952,
+      "Brier": 0.079,
+      "FN": 1898.0,
+      "FP": 55.0,
+      "Approval": 0.746,
+      "NPL Disetujui": 0.259,
+      "Penurunan NPL": 0.413,
+      "Biaya/1000": 585.0
+    },
+    "Global awal (uncal, thr 0.50)": {
+      "Precision": 0.859,
+      "Recall": 0.876,
+      "F1": 0.867,
+      "ROC-AUC": 0.956,
+      "PR-AUC": 0.948,
+      "Brier": 0.093,
+      "FN": 539.0,
+      "FP": 621.0,
+      "Approval": 0.551,
+      "NPL Disetujui": 0.1,
+      "Penurunan NPL": 0.774,
+      "Biaya/1000": 227.7
+    },
+    "Global tuning (uncal, thr 0.50)": {
+      "Precision": 0.868,
+      "Recall": 0.887,
+      "F1": 0.877,
+      "ROC-AUC": 0.962,
+      "PR-AUC": 0.956,
+      "Brier": 0.078,
+      "FN": 491.0,
+      "FP": 587.0,
+      "Approval": 0.549,
+      "NPL Disetujui": 0.091,
+      "Penurunan NPL": 0.794,
+      "Biaya/1000": 209.6
+    },
+    "Global terkalibrasi (thr 0.50)": {
+      "Precision": 0.88,
+      "Recall": 0.877,
+      "F1": 0.878,
+      "ROC-AUC": 0.962,
+      "PR-AUC": 0.953,
+      "Brier": 0.077,
+      "FN": 535.0,
+      "FP": 519.0,
+      "Approval": 0.56,
+      "NPL Disetujui": 0.097,
+      "Penurunan NPL": 0.78,
+      "Biaya/1000": 216.1
+    },
+    "Global terkalibrasi + biaya": {
+      "Precision": 0.795,
+      "Recall": 0.941,
+      "F1": 0.862,
+      "ROC-AUC": 0.962,
+      "PR-AUC": 0.953,
+      "Brier": 0.077,
+      "FN": 254.0,
+      "FP": 1052.0,
+      "Approval": 0.478,
+      "NPL Disetujui": 0.054,
+      "Penurunan NPL": 0.877,
+      "Biaya/1000": 184.6
+    },
+    "Global terkalibrasi + target NPL 15%": {
+      "Precision": 0.996,
+      "Recall": 0.363,
+      "F1": 0.532,
+      "ROC-AUC": 0.962,
+      "PR-AUC": 0.953,
+      "Brier": 0.077,
+      "FN": 2760.0,
+      "FP": 6.0,
+      "Approval": 0.839,
+      "NPL Disetujui": 0.335,
+      "Penurunan NPL": 0.241,
+      "Biaya/1000": 843.2
+    }
+  },
+  "features": [
+    "skor_kredit",
+    "rasio_hutang_terhadap_pendapatan",
+    "beban_finansial_total",
+    "suku_bunga",
+    "lama_riwayat_kredit_tahun",
+    "gagal_bayar_tercatat",
+    "tunggakan_2thn_terakhir",
+    "usia",
+    "lama_bekerja_tahun",
+    "rasio_tabungan_terhadap_pinjaman",
+    "pendapatan_tahunan",
+    "aset_tabungan",
+    "tujuan_pinjaman_Konsolidasi Hutang",
+    "catatan_negatif"
+  ],
+  "psi_train_test": {
+    "skor_kredit": 0.0018,
+    "pendapatan_tahunan": 0.0004,
+    "rasio_hutang_terhadap_pendapatan": 0.0011,
+    "suku_bunga": 0.0023,
+    "jumlah_pinjaman": 0.0006,
+    "usia": 0.001
+  },
+  "nested_cv": {
+    "auc_hybrid_mean": 0.9462999999999999,
+    "auc_hybrid_std": 0.0023259406699225743,
+    "auc_global_mean": 0.955,
+    "auc_global_std": 0.0017349351572897482
+  }
+}

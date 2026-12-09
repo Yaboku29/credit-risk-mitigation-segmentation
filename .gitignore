@@ -3,3 +3,5 @@ test2.ipynb
 __pycache__/
 *.py[cod]
 .cache_pipeline/
+notebook/notebook_executed.ipynb
+.pytest_cache/
