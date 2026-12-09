@@ -10,11 +10,13 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import joblib
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD = ROOT / "dashboard"
 DATA_PATH = DASHBOARD / "data_dashboard.csv"
 POLICY_PATH = DASHBOARD / "policy_npl_target.csv"
+FRONTIER_PATH = DASHBOARD / "policy_frontier.csv"
 META_PATH = DASHBOARD / "model_metadata.json"
 MODELS_PATH = ROOT / "models"
 MODEL_ARTIFACT_PATH = MODELS_PATH / "credit_risk_pipeline.joblib"
@@ -26,7 +28,8 @@ def test_data_dashboard_schema():
 
     required = {
         "split", "cluster", "cluster_nama", "y_risk", "proba_macet",
-        "proba_macet_global", "skor_kredit", "tujuan_pinjaman", "tipe_produk",
+        "proba_macet_global", "proba_macet_model_per_segmen",
+        "threshold_kebijakan", "keputusan", "skor_kredit", "tujuan_pinjaman", "tipe_produk",
         "rasio_hutang_terhadap_pendapatan", "jumlah_pinjaman",
     }
     assert required <= set(df.columns), required - set(df.columns)
@@ -37,6 +40,9 @@ def test_data_dashboard_schema():
     assert df["proba_macet_global"].between(0, 1).all()
     assert df["proba_macet"].notna().all()
     assert df["proba_macet_global"].notna().all()
+    np.testing.assert_allclose(df["proba_macet"], df["proba_macet_global"], rtol=0, atol=1e-12)
+    assert df["threshold_kebijakan"].between(0, 0.99).all()
+    assert df["keputusan"].isin(["setujui", "tolak"]).all()
     assert len(df) == 49_131
 
 
@@ -100,7 +106,10 @@ def test_policy_meets_npl15_on_test():
     # (dengan toleransi sampling kecil pada data uji).
     per = rows[rows["policy"] == "per_cluster"].iloc[0]
     thr = {0: per["thr_0"], 1: per["thr_1"], 2: per["thr_2"]}
-    approved = te["proba_macet"].values < te["cluster"].map(thr).values
+    approved = (
+        te["proba_macet_model_per_segmen"].values
+        < te["cluster"].map(thr).values
+    )
     for c in [0, 1, 2]:
         mask = (te["cluster"].values == c) & approved
         if mask.any():
@@ -112,6 +121,12 @@ def test_metadata_thresholds():
     meta = json.loads(META_PATH.read_text(encoding="utf-8"))
 
     assert meta["npl_target_reduction"] == 0.15
+    assert "Proksi NPL" in meta["risk_metric_definition"]
+    assert "90+ hari" in meta["risk_metric_definition"]
+    assert meta["dashboard_scoring_consistency"]["policy"] == (
+        "Model Global + threshold per segmen (b)"
+    )
+    assert meta["dashboard_scoring_consistency"]["test_rows_match_skor_nasabah"] is True
     thresholds = meta["thresholds"]
     for key in ["npl15_per_cluster", "cost_optimal"]:
         assert set(thresholds[key]) == {"0", "1", "2"}
@@ -137,6 +152,35 @@ def test_metadata_thresholds():
         "c_model_per_segmen_threshold_per_segmen",
         "d_global_plus_fitur_klaster",
     }
+    comparison = meta["experiment_comparison"]
+    for result in comparison["variants"].values():
+        assert 0 <= result["Proksi NPL jumlah nasabah"] <= 1
+        assert 0 <= result["Proksi NPL berbobot nilai"] <= 1
+        assert 0 <= result["Approval"] <= 1
+    assert comparison["age_standardization_policy_b"][
+        "approval_lt30_standardized_to_60plus_cluster_mix_pct"
+    ] > 0
+    assert comparison["global_aggregate_reference"]
+    assert len(comparison["frontier"]) == 32
+    assert {row["hard_rule_pd"] for row in comparison["hard_rule_sensitivity"]} == {
+        0.95, 0.97, 0.99
+    }
+    assert len(comparison["guardrail_npl_bootstrap_ci_policy_b"]) == 3
+    assert comparison["cluster_without_interest_rate"]["silhouette_train"] > -1
+    assert comparison["financial_scenarios"]["label"] == "ASUMSI ILUSTRATIF, bukan target NPL"
+    assert comparison["age_standardization_policy_b"]["approval_lt30_standardized_to_60plus_cluster_mix_pct"] >= 0
+    for row in comparison["paired_bootstrap"]:
+        if row["p_value_bootstrap"] <= 2 / 1001 + 1e-12:
+            assert row["p_value_display"] == "< 0,002"
+
+    assert FRONTIER_PATH.exists()
+    frontier = pd.read_csv(FRONTIER_PATH)
+    assert len(frontier) == 32
+    assert {
+        "jenis_target", "target", "kebijakan", "approval_uji_pct",
+        "proksi_npl_jumlah_uji_pct", "proksi_npl_nilai_uji_pct",
+        "approval_hilang_per_poin_npl_turun", "target_mengikat_oof",
+    } <= set(frontier.columns)
 
 
 def test_persisted_model_and_scorer():
@@ -148,9 +192,10 @@ def test_persisted_model_and_scorer():
     scoring = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(scoring)
 
-    sample = pd.read_csv(ROOT / "data" / "data.csv").drop(
-        columns=["status_pinjaman"], errors="ignore"
-    ).head(5)
+    bundle = joblib.load(MODEL_ARTIFACT_PATH)
+    dashboard = pd.read_csv(DATA_PATH)
+    sample_test = dashboard.loc[dashboard["split"] == "Data Uji"].head(20)
+    sample = sample_test.loc[:, bundle["kolom_input"]]
     scored = scoring.skor_nasabah(sample)
 
     assert len(scored) == len(sample)
@@ -179,6 +224,24 @@ def test_persisted_model_and_scorer():
     assert scored["threshold_kebijakan"].map(float).isin(
         [float(v) for v in meta["thresholds"]["global_model_per_cluster"].values()]
     ).all()
+    np.testing.assert_array_equal(
+        scored["klaster"].to_numpy(), sample_test["cluster"].to_numpy()
+    )
+    np.testing.assert_allclose(
+        scored["probabilitas_macet_terkalibrasi"].to_numpy(),
+        sample_test["proba_macet_global"].to_numpy(),
+        rtol=0,
+        atol=1e-12,
+    )
+    np.testing.assert_allclose(
+        scored["threshold_kebijakan"].to_numpy(),
+        sample_test["threshold_kebijakan"].to_numpy(),
+        rtol=0,
+        atol=1e-12,
+    )
+    np.testing.assert_array_equal(
+        scored["keputusan"].to_numpy(), sample_test["keputusan"].to_numpy()
+    )
 
 
 def test_dashboard_has_no_silent_raw_fallback():

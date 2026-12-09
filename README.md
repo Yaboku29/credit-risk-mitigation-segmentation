@@ -1,6 +1,6 @@
 # Strategi Penurunan Risiko Kredit Macet Berdasarkan Segmentasi Perilaku Finansial Pelanggan
 
-**Tech Stack & Domain:** <code>Python 3.11+ (diuji 3.14)</code> | <code>Fintech / Credit Risk</code> | <code>K-Means, Model per Segmen (Cluster-then-Predict), Model Global</code>
+**Tech Stack & Domain:** <code>Python 3.11+ (diuji 3.14)</code> | <code>Fintech / Credit Risk</code> | <code>K-Means, 3 Model per Segmen (Cluster-then-Predict), Model Global, Global + Kebijakan per Segmen</code>
 
 ### Anggota Tim (Data Science IF-A)
 
@@ -13,14 +13,14 @@
 
 ### Ringkasan Eksekutif
 
-Baseline NPL portofolio (data uji) adalah **44.1%**. Target penurunan relatif 15% berarti NPL pada nasabah yang disetujui harus **≤ 37.5%**.
+Baseline proksi NPL portofolio (data uji) adalah **44,1%**. Target penurunan relatif 15% berarti proksi NPL pada nasabah yang disetujui harus **≤ 37,5%**.
 
-* **Kebijakan global (approval maksimum):** threshold `0.99` → approval uji **83.9%**, NPL disetujui **33.5%** (turun 24.1%).
-* **Kebijakan per segmen (guardrail NPL per segmen):** threshold C0 `0.99`, C1 `0.86`, C2 `0.99` → approval uji **74.6%**, NPL disetujui **25.9%** (turun 41.3%).
+* **Global agregat (tanpa guardrail, bukan varian a–d):** threshold `0,99` → approval **83,9%**, proksi NPL jumlah nasabah **33,5%**, proksi NPL berbobot nilai **34,6%**. Di bawah kebijakan ini, Cluster 1 memiliki proksi NPL jumlah **53,4%** dan berbobot nilai **60,9%**, jauh di atas target 37,5%; hasil agregat menyembunyikan risiko segmen rawan.
+* **Kebijakan rekomendasi (b), Global + threshold per segmen:** threshold C0 `0,99`, C1 `0,86`, C2 `0,99` → approval **73,7%**, proksi NPL jumlah **25,1%** (1.821 dari 7.241 nasabah disetujui), dan berbobot nilai **27,3%**.
 
-* **Target 15% tidak mengikat pada kebijakan global agregat:** threshold tetap 0,99 untuk target 5%–20%; Cluster 0 dan Cluster 2 juga tetap di 0,99. Hard rule PD ≥ 0,99 yang menolak pinjaman berisiko sangat tinggi dan pengetatan Cluster 1 pada kebijakan per segmen menjadi pembatas yang relevan.
-* **Perbandingan adil:** pada aturan yang sama, Model Global dengan satu threshold menghasilkan ROC-AUC 0,962 dan Brier 0,077; Model per Segmen menghasilkan 0,960 dan 0,079. Paired bootstrap menunjukkan selisih prediksi yang kecil tetapi terdeteksi secara statistik; perubahan approval/NPL lebih besar karena kebijakan threshold berbeda. Varian (a) memberi approval 70,0% dan NPL disetujui 21,4%, sedangkan (c) memberi 74,6% dan 25,9%; fitur klaster one-hot pada (d) tidak meningkatkan ROC-AUC atau Brier.
-* **Rekomendasi:** gunakan satu Model Global untuk skoring dan hasil K-Means sebagai variabel kebijakan. Hasil uji ini tidak menunjukkan keunggulan akurasi Model per Segmen; segmentasi bernilai untuk menetapkan kebijakan dan interpretasi.
+* **Target 15% tidak mengikat pada kebijakan global agregat:** threshold tetap 0,99 untuk target relatif 5%–20%; C0 dan C2 juga tetap 0,99 pada kebijakan per segmen. Yang bekerja pada rentang ini adalah hard rule PD ≥ 0,99 dan pengetatan Cluster 1, bukan target agregat 15% itu sendiri.
+* **Perbandingan adil:** varian (a), (b), dan (c) memiliki ROC-AUC/Brier masing-masing 0,962/0,077, 0,962/0,077, dan 0,960/0,079; perbedaan prediksi antara (b) dan (c) kecil tetapi terdeteksi pada paired bootstrap 1.000 resample. Varian (b) memberi approval 73,7% dengan proksi NPL jumlah 25,1%; (c) 74,6% dan 25,9%. Varian (d) dengan fitur klaster one-hot tidak meningkatkan ROC-AUC atau Brier dibanding (a).
+* **Rekomendasi:** gunakan satu Model Global untuk skoring dan hasil K-Means hanya sebagai variabel kebijakan. Data uji tidak menunjukkan Model per Segmen lebih akurat; nilai segmentasi ada pada kebijakan dan interpretasi, bukan akurasi.
 
 * **Catatan:** optimasi biaya FN = 3 × FP adalah asumsi ilustratif yang **berbeda** dari target NPL 15%. Keduanya dilaporkan terpisah; lihat Bab 4.4 dan 5.
 
@@ -34,6 +34,7 @@ Baseline NPL portofolio (data uji) adalah **44.1%**. Target penurunan relatif 15
 │   ├── dashboard.py                    # Aplikasi Streamlit
 │   ├── data_dashboard.csv              # Data latih (OOF) + uji, probabilitas terkalibrasi
 │   ├── policy_npl_target.csv           # Threshold & capaian untuk target NPL 5%–30%
+│   ├── policy_frontier.csv             # Frontier target relatif/absolut, agregat dan per segmen
 │   ├── model_metadata.json             # Versi library, threshold, metrik, PSI, nested CV, eksperimen
 │   └── requirements.txt                # Dependensi dashboard
 ├── models/
@@ -42,6 +43,7 @@ Baseline NPL portofolio (data uji) adalah **44.1%**. Target penurunan relatif 15
 │   └── credit_risk_pipeline.joblib      # Pipeline akhir, dibuat oleh notebook
 ├── notebook/
 │   ├── notebook.ipynb                  # Notebook utama (EDA → modelling → kebijakan NPL)
+│   ├── analysis_extensions.py          # Analisis frontier, fairness, sensitivitas, bootstrap, simulasi
 │   └── *.png                           # Visualisasi hasil notebook
 ├── tests/
 │   └── test_artifacts.py               # Smoke test, artefak, threshold, dan fungsi skoring
@@ -73,10 +75,11 @@ Tahap akhir proyek tidak berhenti pada metrik klasifikasi. Notebook menghitung *
 
 ### 1.3 Tujuan Bisnis & Definisi Metrik
 
-* **Target bisnis:** menurunkan NPL **minimal 15% secara relatif** dari baseline portofolio.
-* **NPL kebijakan** = default rate di antara nasabah yang **disetujui** (prediksi lancar).
-* **Baseline NPL** = default rate seluruh nasabah (setujui semua).
-* **Target 15%** berarti `NPL_kebijakan ≤ 0.85 × NPL_baseline`.
+* **Target bisnis:** menurunkan proksi NPL **minimal 15% secara relatif** dari baseline portofolio.
+* **Proksi NPL (bad rate nasabah disetujui)** = proporsi nasabah macet di antara pengajuan yang disetujui; ini bukan definisi NPL perbankan berbasis nilai eksposur atau tunggakan 90+ hari.
+* **Proksi NPL berbobot nilai** = `sum(jumlah_pinjaman × macet) / sum(jumlah_pinjaman)` pada nasabah yang disetujui.
+* **Baseline proksi NPL** = bad rate seluruh nasabah (setujui semua).
+* **Target 15%** berarti `proksi_NPL_kebijakan ≤ 0,85 × proksi_NPL_baseline`.
 * **Approval rate** = persentase nasabah yang tetap disetujui.
 * **Metrik teknis:** Recall (Macet) untuk menekan False Negative, didukung Precision, F1, ROC-AUC, PR-AUC, dan Brier score.
 * **Metrik clustering:** Silhouette Score dan Inertia (Elbow).
@@ -194,9 +197,9 @@ Semua threshold pada Bab 8 dan dashboard memakai probabilitas **terkalibrasi**.
 
 ### 4.4 Hasil Akhir pada Data Uji
 
-Tabel berikut memakai probabilitas terkalibrasi dan threshold yang dipilih dari OOF data latih. `Penurunan NPL` dihitung relatif terhadap baseline uji; `Biaya/1000` (tidak ditampilkan) memakai asumsi ilustratif FN = 3 × FP.
+Tabel berikut memakai probabilitas terkalibrasi dan threshold yang dipilih dari OOF data latih. Semua kolom NPL pada tabel ini adalah **proksi NPL (bad rate nasabah disetujui)**; penurunan dihitung relatif terhadap baseline uji. `Biaya/1000` (tidak ditampilkan) memakai asumsi ilustratif FN = 3 × FP.
 
-| Skenario (data uji) | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier | Approval | NPL disetujui | Penurunan NPL |
+| Skenario (data uji) | Precision | Recall | F1 | ROC-AUC | PR-AUC | Brier | Approval | Proksi NPL jumlah | Penurunan proksi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Model per Segmen terkalibrasi (thr 0.50) | 0.886 | 0.855 | 0.870 | 0.960 | 0.952 | 0.079 | 57.5% | 11.1% | 74.7% |
 | Model per Segmen terkalibrasi + biaya per segmen | 0.801 | 0.934 | 0.862 | 0.960 | 0.952 | 0.079 | 48.5% | 6.0% | 86.4% |
@@ -207,16 +210,16 @@ Tabel berikut memakai probabilitas terkalibrasi dan threshold yang dipilih dari 
 
 #### Perbandingan adil model dan kebijakan
 
-Semua varian memakai probabilitas terkalibrasi, hard rule PD ≥ 0,99, target NPL relatif 15%, guardrail NPL per klaster, dan threshold yang dipilih dari OOF data latih. Varian (a) memakai satu threshold global (0,86) yang memenuhi guardrail tiap klaster; (b) memakai Model Global dengan threshold per klaster; (c) memakai Model per Segmen dengan threshold per klaster. Data uji hanya dipakai untuk evaluasi.
+Varian (a)–(d) memakai probabilitas terkalibrasi, hard rule PD ≥ 0,99, aturan bisnis yang sama, guardrail per klaster, dan threshold hasil OOF data latih. Target 15% pada tabel ini merupakan penurunan **relatif** dari baseline proksi NPL. (a) memakai satu threshold Model Global (0,86); (b) Model Global dengan threshold per klaster; (c) Model per Segmen dengan threshold per klaster. (d) menambah label klaster one-hot sebagai fitur pada Model Global dan dibandingkan dengan (a). Data uji hanya untuk evaluasi.
 
-| Varian | Threshold OOF | Approval | NPL disetujui | Penurunan NPL | ROC-AUC | Brier |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| (a) Model Global + satu threshold | 0,86 | 70,0% | 21,4% | 51,6% | 0,962 | 0,077 |
-| (b) Model Global + threshold per segmen | C0 0,99 / C1 0,86 / C2 0,99 | 73,7% | 25,1% | 43,0% | 0,962 | 0,077 |
-| (c) Model per Segmen + threshold per segmen | C0 0,99 / C1 0,86 / C2 0,99 | 74,6% | 25,9% | 41,3% | 0,960 | 0,079 |
-| (d) Model Global + fitur klaster one-hot | threshold sama dengan (a) | 69,6% | 20,9% | 52,6% | 0,961 | 0,077 |
+| Varian | Threshold OOF | Disetujui (bad) | Approval | Proksi NPL jumlah | Proksi NPL berbobot nilai | Penurunan proksi jumlah | ROC-AUC | Brier |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| (a) Model Global + satu threshold | 0,86 | 6.874 (1.469) | 70,0% | 21,4% | 22,7% | 51,6% | 0,962 | 0,077 |
+| (b) Model Global + threshold per segmen **(rekomendasi)** | C0 0,99 / C1 0,86 / C2 0,99 | 7.241 (1.821) | 73,7% | 25,1% | 27,3% | 43,0% | 0,962 | 0,077 |
+| (c) Model per Segmen + threshold per segmen | C0 0,99 / C1 0,86 / C2 0,99 | 7.335 (1.898) | 74,6% | 25,9% | 27,6% | 41,3% | 0,960 | 0,079 |
+| (d) Model Global + fitur klaster one-hot | Sama dengan (a) | 6.836 (1.429) | 69,6% | 20,9% | 22,1% | 52,6% | 0,961 | 0,077 |
 
-Varian (a) dan (b) memakai skor Model Global yang sama, sehingga ROC-AUC dan Brier sama; perbedaan hasil operasional berasal dari kebijakan threshold. Dibanding (a), penambahan fitur klaster pada (d) mengubah ROC-AUC sebesar **−0,00037** dan Brier sebesar **+0,00018**; fitur tersebut tidak meningkatkan kedua metrik.
+Angka dalam tanda kurung pada kolom jumlah adalah nasabah macet yang disetujui; penyebutnya jumlah seluruh nasabah disetujui. Varian (a) dan (b) memakai skor Model Global yang sama, sehingga ROC-AUC dan Brier sama; perbedaan hasil operasional berasal dari kebijakan threshold. Dibanding (a), fitur klaster pada (d) mengubah ROC-AUC sebesar **−0,00037** dan Brier **+0,00018**, jadi tidak meningkatkan kedua metrik.
 
 Paired bootstrap (1.000 resample, delta A−B; approval dan NPL dalam poin persentase):
 
@@ -224,69 +227,127 @@ Paired bootstrap (1.000 resample, delta A−B; approval dan NPL dalam poin perse
 | :--- | :--- | ---: | :---: | ---: |
 | (a) − (b) | ROC-AUC | 0,00000 | [0,00000; 0,00000] | 1,000 |
 | (a) − (b) | Brier | 0,00000 | [0,00000; 0,00000] | 1,000 |
-| (a) − (b) | Approval | −3,73 | [−4,09; −3,35] | 0,002 |
-| (a) − (b) | NPL disetujui | −3,77 | [−4,16; −3,38] | 0,002 |
-| (a) − (c) | ROC-AUC | +0,00212 | [+0,00104; +0,00326] | 0,002 |
+| (a) − (b) | Approval | −3,73 | [−4,09; −3,35] | < 0,002 |
+| (a) − (b) | Proksi NPL jumlah | −3,77 | [−4,16; −3,38] | < 0,002 |
+| (a) − (c) | ROC-AUC | +0,00212 | [+0,00104; +0,00326] | < 0,002 |
 | (a) − (c) | Brier | −0,00216 | [−0,00344; −0,00085] | 0,004 |
-| (a) − (c) | Approval | −4,70 | [−5,21; −4,20] | 0,002 |
-| (a) − (c) | NPL disetujui | −4,51 | [−5,04; −3,98] | 0,002 |
-| (b) − (c) | ROC-AUC | +0,00214 | [+0,00098; +0,00332] | 0,002 |
-| (b) − (c) | Brier | −0,00217 | [−0,00355; −0,00081] | 0,002 |
-| (b) − (c) | Approval | −0,96 | [−1,38; −0,55] | 0,002 |
-| (b) − (c) | NPL disetujui | −0,74 | [−1,15; −0,34] | 0,002 |
+| (a) − (c) | Approval | −4,70 | [−5,21; −4,20] | < 0,002 |
+| (a) − (c) | Proksi NPL jumlah | −4,51 | [−5,04; −3,98] | < 0,002 |
+| (b) − (c) | ROC-AUC | +0,00214 | [+0,00098; +0,00332] | < 0,002 |
+| (b) − (c) | Brier | −0,00217 | [−0,00355; −0,00081] | < 0,002 |
+| (b) − (c) | Approval | −0,96 | [−1,38; −0,55] | < 0,002 |
+| (b) − (c) | Proksi NPL jumlah | −0,74 | [−1,15; −0,34] | < 0,002 |
 
-CI untuk ROC-AUC dan Brier pada perbandingan model menunjukkan keunggulan Model Global yang kecil secara praktis tetapi konsisten pada bootstrap. Selisih approval/NPL juga terdeteksi, namun besarnya terutama merefleksikan perubahan kebijakan threshold; biaya/1.000 dan seluruh hasil bootstrap tersedia di notebook serta metadata.
+Semua p bootstrap yang mencapai resolusi minimum 1.000 resample dilaporkan sebagai **< 0,002**, bukan 0,002 tepat. CI ROC-AUC dan Brier untuk (b) versus (c) menunjukkan perbedaan yang signifikan secara statistik tetapi kecil secara praktis; Model Global sedikit lebih baik. Selisih approval/proksi NPL terutama merefleksikan kebijakan threshold, bukan akurasi model.
 
 #### Kebijakan global agregat dan subsidi silang
 
-Kebijakan global agregat (threshold 0,99 tanpa guardrail tiap klaster) mencapai approval uji 83,9% dan NPL disetujui 33,5%, tetapi menyembunyikan variasi berikut:
+**Global agregat tanpa guardrail** (threshold 0,99; bukan varian (a)) mencapai approval uji 83,9%, tetapi menyembunyikan variasi berikut. Proksi NPL berbobot nilai menimbang besarnya pinjaman nasabah macet yang disetujui.
 
-| Klaster | Jumlah uji | Approval | NPL disetujui | Default rate segmen |
-| :--- | ---: | ---: | ---: | ---: |
-| Cluster 0 | 3.128 | 91,59% | 19,55% | 26,31% |
-| Cluster 1 | 4.514 | 74,75% | 53,41% | 65,04% |
-| Cluster 2 | 2.185 | 91,85% | 19,83% | 26,36% |
+| Klaster | Jumlah uji | Approval | Proksi NPL jumlah | Proksi NPL berbobot nilai | Default rate segmen |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Cluster 0 | 3.128 | 91,59% | 19,55% | 21,64% | 26,31% |
+| Cluster 1 | 4.514 | 74,75% | **53,41%** | **60,85%** | 65,04% |
+| Cluster 2 | 2.185 | 91,85% | 19,83% | 23,38% | 26,36% |
 
-NPL Cluster 1 berada di atas target absolut 37,5%, sementara Cluster 0 dan 2 berada di bawahnya. Ini menunjukkan bahwa angka agregat dapat menyamarkan risiko segmen rawan; tabel ini adalah referensi kebijakan agregat, bukan varian (a) yang memakai guardrail seragam.
+Proksi NPL Cluster 1 berada di atas target absolut 37,5%, sementara Cluster 0 dan 2 berada di bawahnya. Ini menunjukkan subsidi silang pada angka agregat; tabel ini adalah referensi kebijakan terpisah, bukan varian (a) yang memakai guardrail seragam.
 
 ---
 
-## 5. Kebijakan Target NPL 15%
+## 5. Kebijakan Target Proksi NPL 15%
 
-Target 15% **bukan** angka default rate absolut 15%. Target ini adalah penurunan relatif: jika baseline NPL 44,1%, maka target kebijakan adalah NPL pada nasabah disetujui ≤ 37,5%.
+Target 15% **bukan** angka bad rate absolut 15%. Target ini adalah penurunan relatif: jika baseline proksi NPL 44,1%, maka target kebijakan adalah proksi NPL pada nasabah disetujui ≤ 37,5%.
 
-Notebook mencari threshold yang **memaksimalkan approval rate** sambil memenuhi target NPL, dengan dua aturan bisnis:
+Notebook memilih threshold dari OOF data latih untuk memaksimalkan approval rate sambil memenuhi target proksi NPL, dengan dua aturan bisnis:
 
-1. **Hard rule:** nasabah dengan probabilitas macet terkalibrasi **≥ 0,99** otomatis ditolak. Tanpa aturan ini, optimasi murni dapat menyetujui nasabah yang hampir pasti macet asalkan rata-rata portofolio tetap di bawah target.
-2. **Guardrail per segmen:** NPL pada nasabah yang disetujui di **setiap segmen** juga harus ≤ target. Ini mencegah segmen aman "mensubsidi" segmen rawan.
+1. **Hard rule:** nasabah dengan probabilitas macet terkalibrasi di atas atau sama dengan batas otomatis ditolak. Batas utama 0,99; sensitivitas terhadap 0,95 dan 0,97 ditampilkan di bawah.
+2. **Guardrail per segmen:** proksi NPL jumlah nasabah yang disetujui di setiap klaster harus ≤ target. Ini mencegah segmen aman "mensubsidi" segmen rawan.
 
-Dua kebijakan dibandingkan:
+Frontier berikut memisahkan kebijakan **Global agregat** (tanpa guardrail per klaster) dari **Global per segmen** (guardrail untuk setiap klaster). Threshold, approval, dan kedua proksi dihitung dengan probabilitas Model Global; hasil data uji hanya dipakai untuk evaluasi. Kolom efisiensi adalah poin approval yang hilang per satu poin persentase penurunan proksi NPL jumlah relatif terhadap baseline. Nilai selengkapnya juga tersedia di `dashboard/policy_frontier.csv`.
 
-1. **Global:** satu threshold untuk semua nasabah (hanya aturan hard rule).
-2. **Per segmen:** threshold berbeda untuk Cluster 0, 1, dan 2 (coordinate descent, hard rule + guardrail).
+### 5.1 Frontier target penurunan relatif
 
-Threshold dipilih pada OOF data latih; data uji hanya untuk evaluasi.
+| Target relatif | Kebijakan | Threshold OOF C0/C1/C2 | Approval % | Proksi jumlah % | Proksi nilai % | Approval hilang/poin turun | Mengikat? |
+|---:|---|---|---:|---:|---:|---:|:---:|
+| 5% | Agregat | 0,99 | 83,91 | 33,47 | 34,62 | 1,51 | Tidak |
+| 5% | Per segmen | 0,99/0,91/0,99 | 76,18 | 27,18 | 29,15 | 1,41 | Ya |
+| 10% | Agregat | 0,99 | 83,91 | 33,47 | 34,62 | 1,51 | Tidak |
+| 10% | Per segmen | 0,99/0,86/0,99 | 73,68 | 25,15 | 27,35 | 1,39 | Ya |
+| 15% | Agregat | 0,99 | 83,91 | 33,47 | 34,62 | 1,51 | Tidak |
+| 15% | Per segmen | 0,99/0,86/0,99 | 73,68 | 25,15 | 27,35 | 1,39 | Ya |
+| 20% | Agregat | 0,99 | 83,91 | 33,47 | 34,62 | 1,51 | Tidak |
+| 20% | Per segmen | 0,99/0,82/0,99 | 72,34 | 23,93 | 26,20 | 1,37 | Ya |
+| 25% | Agregat | 0,98 | 80,80 | 30,98 | 32,32 | 1,46 | Ya |
+| 25% | Per segmen | 0,99/0,76/0,99 | 70,33 | 22,37 | 24,74 | 1,36 | Ya |
+| 30% | Agregat | 0,95 | 77,50 | 28,14 | 29,58 | 1,41 | Ya |
+| 30% | Per segmen | 0,99/0,76/0,99 | 70,33 | 22,37 | 24,74 | 1,36 | Ya |
+| 35% | Agregat | 0,94 | 75,44 | 26,35 | 27,61 | 1,38 | Ya |
+| 35% | Per segmen | 0,99/0,75/0,99 | 69,63 | 21,85 | 24,27 | 1,36 | Ya |
+| 40% | Agregat | 0,91 | 73,24 | 24,34 | 25,62 | 1,35 | Ya |
+| 40% | Per segmen | 0,99/0,67/0,99 | 68,21 | 20,96 | 23,60 | 1,37 | Ya |
+| 45% | Agregat | 0,88 | 69,95 | 21,37 | 22,70 | 1,32 | Ya |
+| 45% | Per segmen | 0,99/0,62/0,99 | 67,33 | 20,54 | 23,20 | 1,39 | Ya |
+| 50% | Agregat | 0,85 | 69,51 | 20,93 | 22,22 | 1,32 | Ya |
+| 50% | Per segmen | 0,99/0,57/0,99 | 66,83 | 20,28 | 23,03 | 1,39 | Ya |
+| 55% | Agregat | 0,79 | 64,90 | 16,57 | 17,41 | 1,27 | Ya |
+| 55% | Per segmen | 0,98/0,51/0,98 | 64,19 | 18,25 | 21,18 | 1,38 | Ya |
+| 60% | Agregat | 0,75 | 63,77 | 15,53 | 16,13 | 1,27 | Ya |
+| 60% | Per segmen | 0,94/0,51/0,95 | 63,12 | 16,91 | 19,46 | 1,36 | Ya |
 
-**Threshold rekomendasi target NPL 15%:** global `0.99`; per segmen C0 `0.99`, C1 `0.86`, C2 `0.99`. Semua threshold dibatasi maksimum 0,99 (hard rule: PD ≥ 0,99 ditolak).
+Untuk kebijakan agregat, target mulai mengikat pada penurunan relatif **25%**; di rentang 5%–20% threshold selalu 0,99. Pada kebijakan per segmen, guardrail sudah mengikat pada titik terendah 5% karena threshold C1 turun menjadi 0,91; C0 dan C2 tetap 0,99 hingga target lebih ketat. Maka target 15% tidak mengikat bagi kebijakan agregat, sedangkan hard rule dan pengetatan Cluster 1 adalah batas operasional.
 
-| Target penurunan | Kebijakan | Threshold | Approval uji | NPL uji | Capaian penurunan |
-| :---: | :--- | :---: | :---: | :---: | :---: |
-| 5% | Global | 0.99 | 83.9% | 33.5% | 24.1% |
-| 5% | Per segmen | C0 0.99 / C1 0.91 / C2 0.99 | 76.8% | 27.6% | 37.4% |
-| 10% | Global | 0.99 | 83.9% | 33.5% | 24.1% |
-| 10% | Per segmen | C0 0.99 / C1 0.90 / C2 0.99 | 75.7% | 26.7% | 39.4% |
-| 15% | Global | 0.99 | 83.9% | 33.5% | 24.1% |
-| 15% | Per segmen | C0 0.99 / C1 0.86 / C2 0.99 | 74.6% | 25.9% | 41.3% |
-| 20% | Global | 0.99 | 83.9% | 33.5% | 24.1% |
-| 20% | Per segmen | C0 0.99 / C1 0.80 / C2 0.99 | 73.4% | 24.8% | 43.7% |
-| 25% | Global | 0.98 | 80.8% | 31.0% | 29.8% |
-| 25% | Per segmen | C0 0.99 / C1 0.76 / C2 0.99 | 71.8% | 23.6% | 46.5% |
-| 30% | Global | 0.95 | 77.5% | 28.1% | 36.2% |
-| 30% | Per segmen | C0 0.99 / C1 0.72 / C2 0.99 | 71.2% | 23.2% | 47.4% |
+### 5.2 Frontier target absolut
 
-Kurva *frontier* (`notebook/npl_target_frontier.png`) menunjukkan trade-off: semakin agresif menurunkan NPL, semakin banyak nasabah lancar yang ikut ditolak. Kebijakan **global agregat** memberi approval lebih tinggi karena boleh memakai margin keamanan segmen lain; kebijakan **per segmen** lebih konservatif dan tidak mengizinkan cross-subsidy. Pada eksperimen perbandingan adil Bab 4.4, guardrail diberlakukan pada semua varian. Untuk itu, kebijakan global agregat yang memperlihatkan subsidi silang dicatat sebagai referensi terpisah.
+Kolom threshold pada kebijakan per segmen berurutan C0/C1/C2. Target absolut mulai mengikat di seluruh rentang yang diuji.
 
-**Target global 15% tidak mengikat pada rentang target 5%–20%:** kebijakan agregat memilih threshold 0,99 di seluruh rentang itu; threshold Cluster 0 dan Cluster 2 juga tetap 0,99. Dengan demikian, hard rule PD ≥ 0,99 menjadi pembatas pada kebijakan agregat, sedangkan pengurangan tambahan pada Cluster 1 terjadi melalui kebijakan per segmen. Pada eksperimen perbandingan adil, guardrail diterapkan seragam pada (a), (b), dan (c), sehingga threshold satu-angka (a) dilaporkan terpisah dari kebijakan agregat lama.
+| Target absolut | Kebijakan | Threshold OOF C0/C1/C2 | Approval % | Proksi jumlah % | Proksi nilai % | Approval hilang/poin turun | Mengikat? |
+|---:|---|---|---:|---:|---:|---:|:---:|
+| 30% | Agregat | 0,95 | 77,50 | 28,14 | 29,58 | 1,41 | Ya |
+| 30% | Per segmen | 0,99/0,75/0,99 | 69,63 | 21,85 | 24,27 | 1,36 | Ya |
+| 25% | Agregat | 0,90 | 72,35 | 23,60 | 24,92 | 1,35 | Ya |
+| 25% | Per segmen | 0,99/0,67/0,99 | 68,21 | 20,96 | 23,60 | 1,37 | Ya |
+| 20% | Agregat | 0,79 | 64,90 | 16,57 | 17,41 | 1,27 | Ya |
+| 20% | Per segmen | 0,98/0,51/0,98 | 64,19 | 18,25 | 21,18 | 1,38 | Ya |
+| 15% | Agregat | 0,68 | 61,59 | 13,81 | 14,47 | 1,27 | Ya |
+| 15% | Per segmen | 0,83/0,46/0,86 | 60,06 | 13,86 | 16,08 | 1,32 | Ya |
+
+Semakin ketat target, approval menurun. Nilai proksi berbobot nilai tidak selalu bergerak seiring proksi jumlah karena besaran pinjaman nasabah berbeda. Pada frontier target absolut, beberapa titik per segmen menunjukkan proksi jumlah di bawah target sementara proksi berbobot nilai dapat lebih tinggi; guardrail di eksperimen ini memang ditetapkan pada proksi jumlah nasabah.
+
+### 5.3 Sensitivitas guardrail dan hard rule
+
+Bootstrap 1.000 resample pada proksi NPL jumlah nasabah yang disetujui di bawah kebijakan (b):
+
+| Klaster | Disetujui / uji | Proksi NPL jumlah | CI 95% bootstrap |
+|---|---:|---:|---:|
+| C0 | 2.865 / 3.128 | 19,55% | [18,05%; 21,03%] |
+| C1 | 2.369 / 4.514 | 36,43% | [34,49%; 38,36%] |
+| C2 | 2.007 / 2.185 | 19,83% | [17,90%; 21,47%] |
+
+CI C1 mencakup ambang target relatif 15% (37,50% dari baseline), sehingga hasil titik holdout tidak meniadakan ketidakpastian. Jika target diperketat dengan buffer 2,5 poin persentase, threshold C1 dari OOF berubah dari 0,86 menjadi 0,82; approval turun dari 73,68% menjadi 72,34%, proksi NPL jumlah dari 25,15% menjadi 23,93%, dan proksi berbobot nilai dari 27,35% menjadi 26,20%.
+
+| Hard rule PD ≥ | Jumlah / persen nasabah uji dengan PD ≥ batas | Kebijakan | Threshold OOF kebijakan | Approval | Proksi NPL jumlah | Proksi NPL berbobot nilai |
+|---:|---:|---|---|---:|---:|---:|
+| 0,95 | 2.211 / 22,50% | Global agregat | 0,95 | 77,50% | 28,14% | 29,58% |
+| 0,95 | 2.211 / 22,50% | Global + kebijakan per segmen (b) | 0,95/0,86/0,95 | 71,99% | 23,40% | 25,34% |
+| 0,97 | 1.935 / 19,69% | Global agregat | 0,97 | 80,31% | 30,56% | 31,93% |
+| 0,97 | 1.935 / 19,69% | Global + kebijakan per segmen (b) | 0,96/0,86/0,96 | 72,63% | 24,06% | 26,17% |
+| 0,99 | 1.581 / 16,09% | Global agregat | 0,99 | 83,91% | 33,47% | 34,62% |
+| 0,99 | 1.581 / 16,09% | Global + kebijakan per segmen (b) | 0,99/0,86/0,99 | 73,68% | 25,15% | 27,35% |
+
+Sensitivitas ini memperlihatkan bahwa hard rule yang lebih ketat menurunkan approval dan proksi bad rate pada kedua kebijakan. Untuk kebijakan (b), threshold C1 tetap dibatasi guardrail, sedangkan batas C0/C2 berubah mengikuti batas hard rule.
+
+### 5.4 Simulasi finansial — ASUMSI ILUSTRATIF, bukan target NPL
+
+Eksposur diasumsikan sebesar `jumlah_pinjaman`; expected loss dihitung sebagai eksposur × probabilitas macet terkalibrasi × LGD. Pendapatan bunga ilustratif dihitung dari pokok × `suku_bunga` tahunan × tenor/12, untuk tenor 6–24 bulan dan skenario LGD 30%/45%/70%. Rentang berikut adalah minimum–maksimum lintas kombinasi asumsi pada data uji, bukan proyeksi laba riil atau target proksi NPL. Satuan mengikuti nilai `jumlah_pinjaman` dataset.
+
+| Kebijakan | Expected loss (rentang) | Laba bersih ilustratif (rentang) |
+|---|---:|---:|
+| Global agregat tanpa guardrail | 27.636.840–64.485.959 | −44.279.349–53.189.600 |
+| (a) Model Global + satu threshold | 15.013.065–35.030.485 | −18.575.455–50.807.054 |
+| (b) Model Global + threshold per segmen | 19.268.132–44.958.976 | −27.306.614–51.341.315 |
+| (c) Model per Segmen + threshold per segmen | 19.989.389–46.641.907 | −28.872.442–51.088.472 |
+
+Rentang yang lebar dan laba bersih negatif pada beberapa skenario menegaskan bahwa keputusan bisnis memerlukan biaya dana, recovery, biaya operasional, serta parameter institusi yang sesungguhnya.
 
 ---
 
@@ -304,16 +365,16 @@ Kurva *frontier* (`notebook/npl_target_frontier.png`) menunjukkan trade-off: sem
 | usia | 0.0010 | Stabil |
 
 * **Bootstrap CI & paired bootstrap:** delta adalah rata-rata selisih bootstrap, bukan titik tengah CI. CI 95% mengukur ketidakpastian; signifikansi statistik dibedakan dari dampak praktis.
-* **Fairness deskriptif:** approval rate dan NPL disetujui ditampilkan untuk kelompok usia di dalam tiap klaster serta untuk status pekerjaan. Ini audit deskriptif, bukan uji kepatuhan hukum.
+* **Fairness deskriptif:** approval rate dan proksi NPL ditampilkan untuk kelompok usia di dalam tiap klaster serta untuk status pekerjaan. Ini audit deskriptif, bukan uji kepatuhan hukum.
 * **PSI (Population Stability Index):** memantau pergeseran distribusi fitur antara latih dan uji. Ambang umum: <0,10 stabil; 0,10–0,25 pantau; >0,25 bergeser.
 * **Stabilitas klaster:** Adjusted Rand Index (ARI) antar-seed K-Means. ARI tinggi berarti partisi stabil terhadap seed; tidak berarti segmen terpisah dengan baik. Silhouette tetap rendah.
 * **Nested CV:** seleksi fitur, scaling, capping, dan clustering di-fit ulang di setiap fold untuk mengukur *optimism bias* yang tidak tertangkap CV biasa.
 
 **Hasil paired bootstrap dan interpretasi:** perbandingan (a)–(c) pada tabel Bab 4.4 menggunakan 1.000 resample berpasangan. Untuk (a) versus (c), delta ROC-AUC adalah +0,00212 (CI 95% +0,00104 hingga +0,00326) dan delta Brier −0,00216 (CI −0,00344 hingga −0,00085): perbedaannya terdeteksi secara statistik, tetapi kecil secara praktis. Perbedaan approval dan NPL yang lebih besar terutama menunjukkan efek kebijakan threshold, bukan bukti bahwa Model per Segmen lebih akurat.
 
-**Fairness usia di dalam klaster** (kebijakan target NPL 15%):
+**Fairness usia** (kebijakan (b), Model Global + threshold per segmen):
 
-| Klaster | Kelompok usia | n | Approval | NPL disetujui |
+| Klaster | Kelompok usia | n | Approval | Proksi NPL jumlah |
 | :--- | :--- | ---: | ---: | ---: |
 | 0 | <30 | 177 | 90,4% | 16,9% |
 | 0 | 30–44 | 1.803 | 91,3% | 20,5% |
@@ -328,11 +389,16 @@ Kurva *frontier* (`notebook/npl_target_frontier.png`) menunjukkan trade-off: sem
 | 2 | 45–59 | 721 | 92,8% | 14,9% |
 | 2 | 60+ | 70 | 92,9% | 6,2% |
 
-Secara agregat, approval kelompok <30 adalah 55,2% dan kelompok 60+ 95,0% (selisih −39,8 poin persentase). Selisih absolut tertimbang yang dapat dihitung di dalam klaster adalah 3,5 poin; hasil ini konsisten dengan sebagian besar disparitas agregat berasal dari komposisi klaster, tetapi tidak membuktikan ketiadaan disparitas residual. Cluster 1 tidak memiliki sampel usia 60+, dan sejumlah kelompok berukuran kecil.
+| Perbandingan approval | n kelompok <30 | n kelompok pembanding | Approval <30 | Approval pembanding | Selisih |
+|---|---:|---:|---:|---:|---:|
+| Agregat aktual: <30 vs 60+ | 3.322 | 160 | 55,21% | 95,00% | −39,79 pp |
+| Standardisasi langsung: <30 dengan bobot klaster nasabah 60+ vs 60+ aktual | — | — | 91,47% | 95,00% | −3,53 pp |
+
+Standardisasi langsung memberi bobot approval <30 pada komposisi klaster kelompok 60+ (C0 56,25%; C2 43,75%; C1 tidak memiliki nasabah usia 60+). Ini mengurangi kesenjangan agregat, tetapi tidak menunjukkan bahwa disparitas hanya berasal dari komposisi klaster. Perbandingan <30 dengan 45+ **di dalam** klaster memperlihatkan selisih approval C0 −1,76 pp, C1 −9,77 pp, dan C2 +0,06 pp. Gradien usia tetap jelas di C1; jumlah kelompok 45+ di C1 hanya 79 dan tidak ada nasabah C1 berusia 60+, sehingga interpretasi tetap deskriptif dan ketidakpastian perlu diperhatikan.
 
 **Fairness menurut status pekerjaan:**
 
-| Status pekerjaan | n | Approval | NPL disetujui |
+| Status pekerjaan | n | Approval | Proksi NPL jumlah |
 | :--- | ---: | ---: | ---: |
 | Bekerja | 6.866 | 73,5% | 25,7% |
 | Mahasiswa | 961 | 74,2% | 23,4% |
@@ -340,13 +406,13 @@ Secara agregat, approval kelompok <30 adalah 55,2% dan kelompok 60+ 95,0% (selis
 
 **Stabilitas dan generalisasi:** ARI K-Means antar-seed rata-rata **0,999** (minimum 0,997; maksimum 1,000). ARI tinggi berarti partisi stabil terhadap seed, bukan berarti klaster terpisah baik. Pada nested CV 3-fold, ROC-AUC rata-rata Model per Segmen **0,9463 ± 0,0023**, sedangkan Model Global **0,9550 ± 0,0017**.
 
-**Sensitivitas `suku_bunga`:** setelah Model Global dilatih ulang tanpa fitur ini, ROC-AUC berubah dari **0,96167** menjadi **0,95967** (delta −0,00200) dan Brier dari **0,07700** menjadi **0,07888** (delta +0,00188). Komposisi segmen tidak berubah dalam eksperimen ini karena K-Means dipertahankan tetap; hasil ini bukan uji ulang segmentasi tanpa suku bunga.
+**Sensitivitas `suku_bunga`:** setelah Model Global dilatih ulang tanpa fitur ini, ROC-AUC berubah dari **0,96167** menjadi **0,95967** (delta −0,00200) dan Brier dari **0,07700** menjadi **0,07888** (delta +0,00188). Dalam uji sensitivitas K-Means yang berbeda, model clustering dilatih ulang tanpa `suku_bunga`: ARI terhadap klaster asli pada data latih **0,7958**, silhouette **0,1671**, dan default rate pada data uji untuk klaster baru C0 **27,30%** (n=2.989), C1 **63,28%** (n=4.649), C2 **26,36%** (n=2.189). Komposisi klaster klasifikasi tanpa fitur bunga dipertahankan tetap; nilai ARI di atas berasal dari clustering ulang.
 
 ---
 
 ## 7. Keputusan Bisnis & Rekomendasi Manajerial
 
-> Threshold di bawah mengacu pada kebijakan **target NPL 15%** (probabilitas terkalibrasi). Nilai pastinya tersedia di `dashboard/model_metadata.json` dan dapat diubah melalui simulator dashboard.
+> Threshold di bawah mengacu pada kebijakan rekomendasi **(b), Global + Kebijakan per Segmen**, untuk target penurunan relatif proksi NPL 15% (probabilitas Model Global terkalibrasi). Nilai pastinya tersedia di `dashboard/model_metadata.json`.
 
 1. **Cluster 1 (High Risk / Rawan):**
    * Threshold pada kebijakan per segmen lebih ketat daripada segmen lain; verifikasi manual diprioritaskan di sekitar threshold.
@@ -419,11 +485,13 @@ Secara agregat, approval kelompok <30 adalah 55,2% dan kelompok 60+ 95,0% (selis
 ## 9. Keterbatasan
 
 * **Struktur klaster lemah** (silhouette 0,150 untuk K=3); segmen tumpang tindih. Jangan menafsirkan klaster sebagai kelompok yang terpisah sempurna.
-* **`suku_bunga` berpotensi endogen:** suku bunga kemungkinan ditetapkan pemberi pinjaman berdasarkan risiko, sehingga hubungannya dengan macet tidak boleh ditafsirkan sebagai efek kausal. Hasil sensitivitas tanpa fitur ini dilaporkan di Bab 6.
+* **`suku_bunga` berpotensi endogen:** suku bunga kemungkinan ditetapkan pemberi pinjaman berdasarkan risiko, sehingga hubungannya dengan macet tidak boleh ditafsirkan sebagai efek kausal. Hasil sensitivitas classifier dan clustering tanpa fitur ini dilaporkan di Bab 6.
 * **Disparitas approval usia:** audit approval dan NPL per kelompok usia di dalam klaster bersifat deskriptif dan dapat menunjukkan disparitas yang memerlukan peninjauan kebijakan.
-* **Baseline NPL 44% tergolong tinggi** pada data sintetis yang digunakan; metrik hasil tidak otomatis berlaku pada portofolio riil.
+* **Baseline proksi NPL 44% tergolong tinggi** pada data sintetis yang digunakan; metrik hasil tidak otomatis berlaku pada portofolio riil.
 * **Tidak ada validasi out-of-time.** Dataset tidak memiliki dimensi waktu; split acak tidak mengukur kinerja pada periode mendatang. Validasi temporal baru dapat dilakukan bila tersedia data bertanggal.
-* **Asumsi biaya ilustratif.** Eksposur, LGD, dan margin harus diganti dengan angka riil institusi.
+* **Reject inference dan seleksi bias:** label pembayaran untuk pengajuan yang ditolak tidak tersedia dalam operasi nyata; model yang dilatih dari nasabah yang disetujui dapat mengalami bias seleksi. Dataset ini memiliki label sintetis untuk semua baris, tetapi tidak menghilangkan masalah tersebut pada deployment.
+* **Proksi NPL bukan NPL perbankan:** metrik utama adalah bad rate nasabah disetujui berdasarkan label biner, bukan NPL berbobot nilai atau keterlambatan 90+ hari. Karena itu proksi jumlah dan proksi berbobot nilai dapat berbeda dan tidak boleh disebut ukuran NPL regulatori.
+* **Asumsi biaya ilustratif.** Eksposur, LGD, tenor, dan pendapatan bunga harus diganti dengan angka riil institusi.
 * **Audit fairness bersifat deskriptif**, bukan uji kepatuhan hukum.
 * **Dataset sintetis/Kaggle** tidak sepenuhnya mewakili portofolio institusi nyata.
 * **Bukan kausal:** model memprediksi asosiasi, bukan efek intervensi.
@@ -452,9 +520,9 @@ Secara agregat, approval kelompok <30 adalah 55,2% dan kelompok 60+ 95,0% (selis
 ### 10.3 Monitoring, Retraining, dan Validasi
 
 * Pantau **PSI per fitur** terhadap distribusi data latih; gunakan PSI > 0,25 sebagai pemicu investigasi dan kemungkinan retraining.
-* Pantau **approval rate dan NPL disetujui per segmen**, termasuk sampel, kelompok usia, serta perubahan kebijakan. NPL per segmen yang melampaui target memicu peninjauan threshold dan portofolio.
+* Pantau **approval rate dan proksi NPL (bad rate nasabah disetujui) per segmen**, termasuk sampel, kelompok usia, serta perubahan kebijakan. Proksi NPL per segmen yang melampaui target memicu peninjauan threshold dan portofolio.
 * Hitung ulang **ARI/stabilitas klaster** secara berkala. Perubahan besar dapat mengindikasikan profil pelanggan yang bergeser; ARI tinggi saja tidak membuktikan klaster bisnis yang baik.
-* Sebelum retraining, lakukan diagnosis data, validasi skema, evaluasi kebijakan, dan persetujuan pemilik risiko. PSI > 0,25 atau NPL disetujui di atas target adalah pemicu pemeriksaan, bukan perintah retraining otomatis.
+* Sebelum retraining, lakukan diagnosis data, validasi skema, evaluasi kebijakan, dan persetujuan pemilik risiko. PSI > 0,25 atau proksi NPL disetujui di atas target adalah pemicu pemeriksaan, bukan perintah retraining otomatis.
 * Jalankan **champion-challenger** atau pilot terkontrol dengan guardrail dan pemantauan dampak nasabah sebelum mengganti kebijakan. Bandingkan kualitas prediksi, approval, NPL, fairness, dan biaya aktual.
 * Dataset saat ini tidak bertanggal. Begitu data bertanggal tersedia, lakukan validasi **out-of-time**: latih pada periode lama, uji pada periode yang lebih baru, dan ulangi pemantauan drift sebelum deployment.
 

@@ -6,8 +6,8 @@ Lokasi: dashboard/dashboard.py
 
 Catatan metodologi:
 - Probabilitas pada data_dashboard.csv sudah dikalibrasi (isotonic regression, OOF data latih).
-- Threshold rekomendasi berasal dari kebijakan target NPL 15% (dipilih pada data latih/OOF),
-  dengan hard rule PD >= 0.99 ditolak dan guardrail NPL per segmen.
+- Threshold rekomendasi berasal dari target penurunan proksi NPL 15% (dipilih pada data latih/OOF),
+  dengan hard rule PD >= 0.99 ditolak dan guardrail proksi NPL per segmen.
 - Label klaster dikanonikalisasi: 1 = High Risk, 0 = Menengah, 2 = Mapan.
 - Cluster 2 TIDAK diberi label "Low Risk": default rate-nya setara Cluster 0.
 """
@@ -124,7 +124,8 @@ if df_master is None:
 
 REQUIRED_COLUMNS = {
     "split", "cluster", "cluster_nama", "y_risk", "proba_macet",
-    "proba_macet_global", "skor_kredit", "tujuan_pinjaman",
+    "proba_macet_global", "proba_macet_model_per_segmen",
+    "threshold_kebijakan", "keputusan", "skor_kredit", "tujuan_pinjaman",
     "tipe_produk", "rasio_hutang_terhadap_pendapatan", "jumlah_pinjaman",
 }
 missing_columns = sorted(REQUIRED_COLUMNS - set(df_master.columns))
@@ -156,6 +157,23 @@ GLOBAL_MODEL_PER_CLUSTER = {
 GLOBAL_MODEL_SINGLE = float(
     experiment_thresholds.get("a_global_single_with_guardrail", NPL15_GLOBAL)
 )
+if not np.allclose(
+    df_master["proba_macet"].to_numpy(dtype=float),
+    df_master["proba_macet_global"].to_numpy(dtype=float),
+    rtol=0,
+    atol=1e-12,
+):
+    st.error("`proba_macet` harus sama dengan probabilitas Model Global.")
+    st.stop()
+threshold_expected = df_master["cluster"].map(GLOBAL_MODEL_PER_CLUSTER).to_numpy(dtype=float)
+if not np.allclose(
+    df_master["threshold_kebijakan"].to_numpy(dtype=float),
+    threshold_expected,
+    rtol=0,
+    atol=1e-12,
+):
+    st.error("Threshold ekspor tidak konsisten dengan kebijakan Model Global per segmen.")
+    st.stop()
 COST_PER_CLUSTER = {
     int(k): float(v)
     for k, v in thresholds_meta.get("cost_optimal", DEFAULT_COST_PER_CLUSTER).items()
@@ -244,6 +262,10 @@ st.title("💳 Strategi Penurunan Risiko Kredit Macet Berdasarkan Segmentasi Per
 st.markdown(
     "**Dashboard analisis interaktif:** segmentasi K-Means, model risiko per segmen, "
     "kalibrasi probabilitas, dan simulasi kebijakan target **NPL −15%**."
+)
+st.caption(
+    "Metrik kebijakan adalah proksi NPL (bad rate nasabah disetujui), bukan NPL perbankan "
+    "berbasis nilai atau tunggakan 90+ hari."
 )
 
 total_nasabah = len(df_filtered)
@@ -356,10 +378,10 @@ st.markdown("---")
 # ==========================================
 # 6. SIMULATOR KEBIJAKAN
 # ==========================================
-st.subheader("🎯 2. Simulator Kebijakan & Target NPL 15%")
+st.subheader("🎯 2. Simulator Kebijakan & Target Proksi NPL 15%")
 st.markdown(
-    "Target awal proyek adalah **menurunkan NPL 15% secara relatif**. NPL di sini dihitung "
-    "pada nasabah yang **disetujui** (prediksi lancar), bukan pada seluruh portofolio. "
+    "Target awal proyek adalah **menurunkan proksi NPL 15% secara relatif**. Proksi ini adalah "
+    "bad rate pada nasabah yang **disetujui** (prediksi lancar), bukan NPL seluruh portofolio. "
     "Threshold rekomendasi dipilih pada OOF data latih; data uji hanya untuk evaluasi."
 )
 st.caption(
@@ -371,7 +393,7 @@ if metadata:
     st.caption(
         f"Metadata model: dibuat {metadata.get('generated_at', '—')} · "
         f"kalibrasi: {metadata.get('calibration', 'isotonic')} · "
-        f"baseline NPL uji: {BASELINE_NPL_META:.3f}"
+        f"baseline proksi NPL uji: {BASELINE_NPL_META:.3f}"
     )
 else:
     st.warning("`model_metadata.json` tidak ditemukan. Dashboard memakai threshold default dari notebook.")
@@ -451,7 +473,9 @@ with sim_col1:
     )
 
 # Prediksi memakai probabilitas dari model yang dipilih.
-nama_kolom_proba = "proba_macet_global" if gunakan_model_global else "proba_macet"
+nama_kolom_proba = (
+    "proba_macet_global" if gunakan_model_global else "proba_macet_model_per_segmen"
+)
 proba_col = df_filtered[nama_kolom_proba].astype(float)
 if thresholds is not None:
     threshold_observation = (
@@ -487,9 +511,9 @@ with sim_col2:
     m1, m2, m3, m4 = st.columns(4)
     m1.metric("Approval Rate", f"{approval_rate * 100:.1f}%",
               help="Persentase nasabah yang tetap disetujui.")
-    m2.metric("NPL Disetujui", f"{npl_approved * 100:.1f}%" if not np.isnan(npl_approved) else "N/A",
-              help="Default rate di antara nasabah yang disetujui.")
-    m3.metric("Penurunan NPL", f"{npl_reduction * 100:.1f}%" if not np.isnan(npl_reduction) else "N/A",
+    m2.metric("Proksi NPL (bad rate disetujui)", f"{npl_approved * 100:.1f}%" if not np.isnan(npl_approved) else "N/A",
+              help="Proporsi nasabah macet di antara nasabah yang disetujui.")
+    m3.metric("Penurunan proksi NPL", f"{npl_reduction * 100:.1f}%" if not np.isnan(npl_reduction) else "N/A",
               delta="Target 15%" if npl_reduction >= 0.15 else "Di bawah target",
               delta_color="normal" if npl_reduction >= 0.15 else "inverse")
     m4.metric("Recall Macet", f"{rec_val * 100:.1f}%",
@@ -571,8 +595,8 @@ def ringkas_kebijakan(y, proba, cluster, thresholds_map, global_thr):
     p, r, f, _ = precision_recall_fscore_support(y, pred, labels=[1], zero_division=0)
     return {
         "Approval (%)": round(float(approved.mean()) * 100, 2),
-        "NPL disetujui (%)": round(npl * 100, 2),
-        "Penurunan NPL (%)": round((1 - npl / np.mean(y)) * 100, 2) if np.mean(y) > 0 else np.nan,
+        "Proksi NPL jumlah (%)": round(npl * 100, 2),
+        "Penurunan proksi NPL (%)": round((1 - npl / np.mean(y)) * 100, 2) if np.mean(y) > 0 else np.nan,
         "Precision (%)": round(float(p[0]) * 100, 2),
         "Recall (%)": round(float(r[0]) * 100, 2),
         "F1 (%)": round(float(f[0]) * 100, 2),
@@ -583,7 +607,8 @@ def ringkas_kebijakan(y, proba, cluster, thresholds_map, global_thr):
 perbandingan = pd.DataFrame(
     {
         "Model per Segmen (Cluster-then-Predict) + kebijakan per segmen": ringkas_kebijakan(
-            y_true_sim, y_prob_sim, df_filtered["cluster"], NPL15_PER_CLUSTER, NPL15_GLOBAL
+            y_true_sim, df_filtered["proba_macet_model_per_segmen"].values,
+            df_filtered["cluster"], NPL15_PER_CLUSTER, NPL15_GLOBAL
         ),
         "Global + Kebijakan per Segmen": ringkas_kebijakan(
             y_true_sim, df_filtered["proba_macet_global"].values,
@@ -612,8 +637,8 @@ if variant_metrics:
             rows.append({
                 "Varian": label,
                 "Approval (%)": 100 * metrics.get("Approval", 0),
-                "NPL disetujui (%)": 100 * metrics.get("NPL Disetujui", 0),
-                "Penurunan NPL (%)": 100 * metrics.get("Penurunan NPL", 0),
+                "Proksi NPL jumlah (%)": 100 * metrics.get("Proksi NPL jumlah nasabah", 0),
+                "Penurunan proksi NPL (%)": 100 * metrics.get("Penurunan proksi NPL", 0),
                 "ROC-AUC": metrics.get("ROC-AUC"),
                 "Brier": metrics.get("Brier"),
             })
@@ -681,7 +706,7 @@ for c in sorted(df_filtered["cluster"].unique()):
         "n": int(idx.sum()),
         "Default Rate (%)": round(float(y_c.mean()) * 100, 1),
         "Approval (%)": round(float(approved_c.mean()) * 100, 1),
-        "NPL disetujui (%)": round(npl_c * 100, 1) if not np.isnan(npl_c) else np.nan,
+        "Proksi NPL jumlah (%)": round(npl_c * 100, 1) if not np.isnan(npl_c) else np.nan,
         "Recall (%)": round(float(r_c[0]) * 100, 1),
         "Precision (%)": round(float(p_c[0]) * 100, 1),
         "F1 (%)": round(float(f_c[0]) * 100, 1),

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T19:58:03",
+  "generated_at": "2026-12-09T21:11:31",
   "dataset": "credit-risk-mitigation-segmentation",
   "versions": {
     "python": "3.14.7",
@@ -13,7 +13,8 @@
   "baseline_npl_train": 0.44115102788520255,
   "baseline_npl_test": 0.4411315762694617,
   "npl_target_reduction": 0.15,
-  "calibration": "isotonic regression (OOF data latih, per segmen dan global)",
+  "risk_metric_definition": "Proksi NPL = bad rate nasabah disetujui; versi berbobot nilai = sum(jumlah_pinjaman * macet) / sum(jumlah_pinjaman) pada nasabah disetujui. Bukan definisi NPL perbankan 90+ hari.",
+  "calibration": "Isotonic regression dari OOF data latih; data uji hanya evaluasi.",
   "cluster_names": {
     "0": "Cluster 0 (Menengah / Standar)",
     "1": "Cluster 1 (High Risk / Rawan)",
@@ -32,11 +33,33 @@
       "2": 0.99
     },
     "npl15_global": 0.99,
+    "global_model_single_with_guardrail": 0.86,
     "global_model_per_cluster": {
       "0": 0.99,
       "1": 0.86,
       "2": 0.99
     }
+  },
+  "dashboard_scoring_consistency": {
+    "standard_probability_column": "proba_macet",
+    "global_probability_column": "proba_macet_global",
+    "segment_probability_column": "proba_macet_model_per_segmen",
+    "threshold_column": "threshold_kebijakan",
+    "policy": "Model Global + threshold per segmen (b)",
+    "test_rows_match_skor_nasabah": true,
+    "training_rows_use": "OOF probabilities; not final-model scorer outputs"
+  },
+  "model_naming": {
+    "per_segment": "Model per Segmen (Cluster-then-Predict)",
+    "global": "Model Global",
+    "global_policy_by_segment": "Global + Kebijakan per Segmen"
+  },
+  "model_count": {
+    "k_means": 1,
+    "random_forest_per_segment": 3,
+    "random_forest_global": 1,
+    "total_models": 5,
+    "calibrator_note": "Kalibrator isotonic adalah komponen tambahan, bukan model terpisah."
   },
   "metrics_test": {
     "Model per Segmen awal (uncal, thr 0.50)": {
@@ -49,7 +72,7 @@
       "FN": 701.0,
       "FP": 585.0,
       "Approval": 0.571,
-      "NPL Disetujui": 0.125,
+      "Proksi NPL jumlah nasabah": 0.125,
       "Penurunan NPL": 0.717,
       "Biaya/1000": 273.5
     },
@@ -63,7 +86,7 @@
       "FN": 646.0,
       "FP": 564.0,
       "Approval": 0.567,
-      "NPL Disetujui": 0.116,
+      "Proksi NPL jumlah nasabah": 0.116,
       "Penurunan NPL": 0.737,
       "Biaya/1000": 254.6
     },
@@ -77,7 +100,7 @@
       "FN": 629.0,
       "FP": 475.0,
       "Approval": 0.575,
-      "NPL Disetujui": 0.111,
+      "Proksi NPL jumlah nasabah": 0.111,
       "Penurunan NPL": 0.747,
       "Biaya/1000": 240.4
     },
@@ -91,7 +114,7 @@
       "FN": 287.0,
       "FP": 1008.0,
       "Approval": 0.485,
-      "NPL Disetujui": 0.06,
+      "Proksi NPL jumlah nasabah": 0.06,
       "Penurunan NPL": 0.864,
       "Biaya/1000": 190.2
     },
@@ -105,7 +128,7 @@
       "FN": 1898.0,
       "FP": 55.0,
       "Approval": 0.746,
-      "NPL Disetujui": 0.259,
+      "Proksi NPL jumlah nasabah": 0.259,
       "Penurunan NPL": 0.413,
       "Biaya/1000": 585.0
     },
@@ -119,7 +142,7 @@
       "FN": 539.0,
       "FP": 621.0,
       "Approval": 0.551,
-      "NPL Disetujui": 0.1,
+      "Proksi NPL jumlah nasabah": 0.1,
       "Penurunan NPL": 0.774,
       "Biaya/1000": 227.7
     },
@@ -133,7 +156,7 @@
       "FN": 491.0,
       "FP": 587.0,
       "Approval": 0.549,
-      "NPL Disetujui": 0.091,
+      "Proksi NPL jumlah nasabah": 0.091,
       "Penurunan NPL": 0.794,
       "Biaya/1000": 209.6
     },
@@ -147,7 +170,7 @@
       "FN": 535.0,
       "FP": 519.0,
       "Approval": 0.56,
-      "NPL Disetujui": 0.097,
+      "Proksi NPL jumlah nasabah": 0.097,
       "Penurunan NPL": 0.78,
       "Biaya/1000": 216.1
     },
@@ -161,7 +184,7 @@
       "FN": 254.0,
       "FP": 1052.0,
       "Approval": 0.478,
-      "NPL Disetujui": 0.054,
+      "Proksi NPL jumlah nasabah": 0.054,
       "Penurunan NPL": 0.877,
       "Biaya/1000": 184.6
     },
@@ -175,7 +198,7 @@
       "FN": 2760.0,
       "FP": 6.0,
       "Approval": 0.839,
-      "NPL Disetujui": 0.335,
+      "Proksi NPL jumlah nasabah": 0.335,
       "Penurunan NPL": 0.241,
       "Biaya/1000": 843.2
     }
@@ -210,79 +233,65 @@
     "auc_global_mean": 0.955,
     "auc_global_std": 0.0017349351572897482
   },
-  "model_naming": {
-    "per_segment": "Model per Segmen (Cluster-then-Predict)",
-    "global": "Model Global",
-    "global_policy_by_segment": "Global + Kebijakan per Segmen"
-  },
-  "model_count": {
-    "k_means": 1,
-    "random_forest_per_segment": 3,
-    "random_forest_global": 1,
-    "total_models": 5,
-    "isotonic_calibrators_for_random_forests": 4,
-    "additional_calibrators_for_experiments": 2,
-    "calibrator_note": "Satu kalibrator isotonic menyertai setiap Random Forest; kalibrator adalah komponen tambahan, bukan model terpisah."
-  },
   "experiment_comparison": {
-    "rules": "Varian a-c memakai probabilitas terkalibrasi, hard rule PD >= 0.99, target NPL, dan guardrail NPL per klaster; threshold dipilih dari OOF latih.",
-    "aggregate_global_reference": "Kebijakan global lama tanpa guardrail tiap klaster dilaporkan terpisah untuk mengukur subsidi silang.",
+    "rules": "Varian a-c memakai probabilitas terkalibrasi, hard rule PD >= 0.99, target relatif 15%, dan guardrail NPL per klaster; threshold dipilih dari OOF data latih.",
+    "global_aggregate_reference": "Kebijakan global agregat tanpa guardrail tiap klaster; dilaporkan terpisah dari varian a-d.",
     "variants": {
       "a_global_satu_threshold": {
-        "Precision": 0.971,
-        "Recall": 0.661,
-        "F1": 0.786,
-        "ROC-AUC": 0.962,
-        "PR-AUC": 0.953,
-        "Brier": 0.077,
-        "FN": 1469.0,
-        "FP": 87.0,
-        "Approval": 0.7,
-        "NPL Disetujui": 0.214,
-        "Penurunan NPL": 0.516,
-        "Biaya/1000": 457.3
+        "Precision": 0.9705384354893328,
+        "Recall": 0.6611303344867359,
+        "F1": 0.7864983534577388,
+        "ROC-AUC": 0.9616652007617664,
+        "PR-AUC": 0.9532427381695944,
+        "Brier": 0.07700167221004858,
+        "Approval": 0.6995013737661545,
+        "Proksi NPL jumlah nasabah": 0.2137038114634856,
+        "Proksi NPL berbobot nilai": 0.22699371276566513,
+        "Penurunan proksi NPL": 0.5155553967124169,
+        "n_approved": 6874,
+        "n_bad_approved": 1469
       },
       "b_global_threshold_per_segmen": {
-        "Precision": 0.972,
-        "Recall": 0.58,
-        "F1": 0.726,
-        "ROC-AUC": 0.962,
-        "PR-AUC": 0.953,
-        "Brier": 0.077,
-        "FN": 1821.0,
-        "FP": 72.0,
-        "Approval": 0.737,
-        "NPL Disetujui": 0.251,
-        "Penurunan NPL": 0.43,
-        "Biaya/1000": 563.2
+        "Precision": 0.9721577726218097,
+        "Recall": 0.5799307958477509,
+        "F1": 0.7264846120502817,
+        "ROC-AUC": 0.9616652007617664,
+        "PR-AUC": 0.9532427381695944,
+        "Brier": 0.07700167221004858,
+        "Approval": 0.7368474610766256,
+        "Proksi NPL jumlah nasabah": 0.2514846015743682,
+        "Proksi NPL berbobot nilai": 0.27346359978517376,
+        "Penurunan proksi NPL": 0.42991022383591326,
+        "n_approved": 7241,
+        "n_bad_approved": 1821
       },
       "c_model_per_segmen_threshold_per_segmen": {
-        "Precision": 0.978,
-        "Recall": 0.562,
-        "F1": 0.714,
-        "ROC-AUC": 0.96,
-        "PR-AUC": 0.952,
-        "Brier": 0.079,
-        "FN": 1898.0,
-        "FP": 55.0,
-        "Approval": 0.746,
-        "NPL Disetujui": 0.259,
-        "Penurunan NPL": 0.413,
-        "Biaya/1000": 585.0
+        "Precision": 0.9779293739967897,
+        "Recall": 0.5621683967704729,
+        "F1": 0.7139299838875055,
+        "ROC-AUC": 0.9595395966535365,
+        "PR-AUC": 0.952472799964998,
+        "Brier": 0.0791561062117276,
+        "Approval": 0.7464129439299888,
+        "Proksi NPL jumlah nasabah": 0.25875937286980233,
+        "Proksi NPL berbobot nilai": 0.2764715701488108,
+        "Penurunan proksi NPL": 0.41341906408499485,
+        "n_approved": 7335,
+        "n_bad_approved": 1898
       },
       "d_global_plus_fitur_klaster": {
-        "Precision": 0.972,
-        "Recall": 0.67,
-        "F1": 0.793,
-        "ROC-AUC": 0.961,
-        "PR-AUC": 0.953,
-        "Brier": 0.077,
-        "FN": 1429.0,
-        "FP": 85.0,
-        "Approval": 0.696,
-        "NPL Disetujui": 0.209,
-        "Penurunan NPL": 0.526,
-        "Biaya/1000": 444.9
+        "Precision": 0.9715814108993648,
+        "Recall": 0.6703575547866205,
+        "F1": 0.7933387933387933,
+        "ROC-AUC": 0.9612986615322193,
+        "PR-AUC": 0.9526413998028617,
+        "Brier": 0.07718428833494972,
+        "Approval": 0.6956344764424545,
+        "Proksi NPL jumlah nasabah": 0.2090403744880047,
+        "Proksi NPL berbobot nilai": 0.2208089915924754,
+        "Penurunan proksi NPL": 0.5261269296208484,
+        "n_approved": 6836,
+        "n_bad_approved": 1429
       }
     },
     "thresholds": {
@@ -301,294 +310,1075 @@
     },
     "paired_bootstrap": [
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
-        "Metrik": "ROC-AUC",
-        "Delta rata-rata": 0.0,
-        "CI 95% bawah": 0.0,
-        "CI 95% atas": 0.0,
-        "p-value bootstrap": 1.0
+        "pasangan": "a_global_satu_threshold - b_global_threshold_per_segmen",
+        "metrik": "ROC-AUC",
+        "delta_rata_rata_A_minus_B": 0.0,
+        "ci95_bawah": 0.0,
+        "ci95_atas": 0.0,
+        "p_value_bootstrap": 1.0,
+        "p_value_display": "1.000",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
-        "Metrik": "Brier",
-        "Delta rata-rata": 0.0,
-        "CI 95% bawah": 0.0,
-        "CI 95% atas": 0.0,
-        "p-value bootstrap": 1.0
+        "pasangan": "a_global_satu_threshold - b_global_threshold_per_segmen",
+        "metrik": "Brier",
+        "delta_rata_rata_A_minus_B": 0.0,
+        "ci95_bawah": 0.0,
+        "ci95_atas": 0.0,
+        "p_value_bootstrap": 1.0,
+        "p_value_display": "1.000",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
-        "Metrik": "Approval (%)",
-        "Delta rata-rata": -3.729103490383637,
-        "CI 95% bawah": -4.091024727790771,
-        "CI 95% atas": -3.347918998677116,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "a_global_satu_threshold - b_global_threshold_per_segmen",
+        "metrik": "Approval (%)",
+        "delta_rata_rata_A_minus_B": -3.729103490383637,
+        "ci95_bawah": -4.091024727790771,
+        "ci95_atas": -3.347918998677116,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
-        "Metrik": "NPL disetujui (%)",
-        "Delta rata-rata": -3.7701251065572583,
-        "CI 95% bawah": -4.164963999670709,
-        "CI 95% atas": -3.3777420118072663,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "a_global_satu_threshold - b_global_threshold_per_segmen",
+        "metrik": "Proksi NPL jumlah (%)",
+        "delta_rata_rata_A_minus_B": -3.7701251065572583,
+        "ci95_bawah": -4.164963999670709,
+        "ci95_atas": -3.3777420118072663,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - b) Model Global + threshold per segmen",
-        "Metrik": "Biaya/1000",
-        "Delta rata-rata": -105.69950137376615,
-        "CI 95% bawah": -116.51826600183172,
-        "CI 95% atas": -94.32176656151414,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "a_global_satu_threshold - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "ROC-AUC",
+        "delta_rata_rata_A_minus_B": 0.002124271171269997,
+        "ci95_bawah": 0.0010377576205490928,
+        "ci95_atas": 0.0032607184655749077,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
-        "Metrik": "ROC-AUC",
-        "Delta rata-rata": 0.002124271171269997,
-        "CI 95% bawah": 0.0010377576205490928,
-        "CI 95% atas": 0.0032607184655749077,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "a_global_satu_threshold - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Brier",
+        "delta_rata_rata_A_minus_B": -0.002159262140262003,
+        "ci95_bawah": -0.0034441535722614055,
+        "ci95_atas": -0.0008507229280789517,
+        "p_value_bootstrap": 0.003996003996003996,
+        "p_value_display": "0.004",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Brier",
-        "Delta rata-rata": -0.002159262140262011,
-        "CI 95% bawah": -0.003444153572261419,
-        "CI 95% atas": -0.0008507229280789656,
-        "p-value bootstrap": 0.003996003996003996
+        "pasangan": "a_global_satu_threshold - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Approval (%)",
+        "delta_rata_rata_A_minus_B": -4.696245039177777,
+        "ci95_bawah": -5.210389742546032,
+        "ci95_atas": -4.202452426986877,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Approval (%)",
-        "Delta rata-rata": -4.696245039177777,
-        "CI 95% bawah": -5.210389742546032,
-        "CI 95% atas": -4.202452426986877,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "a_global_satu_threshold - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Proksi NPL jumlah (%)",
+        "delta_rata_rata_A_minus_B": -4.509235454892628,
+        "ci95_bawah": -5.040337521363366,
+        "ci95_atas": -3.9770611016324944,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
-        "Metrik": "NPL disetujui (%)",
-        "Delta rata-rata": -4.509235454892628,
-        "CI 95% bawah": -5.040337521363366,
-        "CI 95% atas": -3.9770611016324944,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "b_global_threshold_per_segmen - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "ROC-AUC",
+        "delta_rata_rata_A_minus_B": 0.002135580432004988,
+        "ci95_bawah": 0.0009756388875402395,
+        "ci95_atas": 0.0033233888129556854,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "a) Model Global + satu threshold + guardrail klaster - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Biaya/1000",
-        "Delta rata-rata": -127.85142973440522,
-        "CI 95% bawah": -142.67070316475008,
-        "CI 95% atas": -113.05077846748763,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "b_global_threshold_per_segmen - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Brier",
+        "delta_rata_rata_A_minus_B": -0.002170999298886035,
+        "ci95_bawah": -0.0035450814808518877,
+        "ci95_atas": -0.0008115070958259995,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
-        "Metrik": "ROC-AUC",
-        "Delta rata-rata": 0.002135580432004988,
-        "CI 95% bawah": 0.0009756388875402395,
-        "CI 95% atas": 0.0033233888129556854,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "b_global_threshold_per_segmen - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Approval (%)",
+        "delta_rata_rata_A_minus_B": -0.96365116515722,
+        "ci95_bawah": -1.383942200061043,
+        "ci95_atas": -0.5495064617889369,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       },
       {
-        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Brier",
-        "Delta rata-rata": -0.0021709992988860434,
-        "CI 95% bawah": -0.0035450814808519015,
-        "CI 95% atas": -0.0008115070958259995,
-        "p-value bootstrap": 0.001998001998001998
-      },
-      {
-        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Approval (%)",
-        "Delta rata-rata": -0.96365116515722,
-        "CI 95% bawah": -1.383942200061043,
-        "CI 95% atas": -0.5495064617889369,
-        "p-value bootstrap": 0.001998001998001998
-      },
-      {
-        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
-        "Metrik": "NPL disetujui (%)",
-        "Delta rata-rata": -0.7366295166627347,
-        "CI 95% bawah": -1.1484257189408456,
-        "CI 95% atas": -0.34204106286075814,
-        "p-value bootstrap": 0.001998001998001998
-      },
-      {
-        "Pasangan (A - B)": "b) Model Global + threshold per segmen - c) Model per Segmen + threshold per segmen",
-        "Metrik": "Biaya/1000",
-        "Delta rata-rata": -22.050473186119874,
-        "CI 95% bawah": -33.787015365829006,
-        "CI 95% atas": -10.275262033173926,
-        "p-value bootstrap": 0.001998001998001998
+        "pasangan": "b_global_threshold_per_segmen - c_model_per_segmen_threshold_per_segmen",
+        "metrik": "Proksi NPL jumlah (%)",
+        "delta_rata_rata_A_minus_B": -0.7366295166627347,
+        "ci95_bawah": -1.1484257189408456,
+        "ci95_atas": -0.34204106286075814,
+        "p_value_bootstrap": 0.001998001998001998,
+        "p_value_display": "< 0,002",
+        "resample_valid": 1000
       }
     ],
     "global_plus_cluster_feature_delta_vs_a": {
       "roc_auc": -0.0003665392295471026,
-      "brier": 0.00018261612490115542
+      "brier": 0.00018261612490114154
     },
     "approval_npl_per_cluster_under_global_aggregate": [
       {
         "Klaster": 0,
         "Jumlah uji": 3128,
-        "Approval (%)": 91.59,
-        "NPL disetujui (%)": 19.55,
-        "Default rate segmen (%)": 26.31
+        "Approval (%)": 91.5920716112532,
+        "Proksi NPL jumlah nasabah (%)": 19.546247818499126,
+        "Proksi NPL berbobot nilai (%)": 21.641124263587848,
+        "Default rate segmen (%)": 26.31074168797954
       },
       {
         "Klaster": 1,
         "Jumlah uji": 4514,
-        "Approval (%)": 74.75,
-        "NPL disetujui (%)": 53.41,
-        "Default rate segmen (%)": 65.04
+        "Approval (%)": 74.74523704031901,
+        "Proksi NPL jumlah nasabah (%)": 53.40841730883225,
+        "Proksi NPL berbobot nilai (%)": 60.851406512113016,
+        "Default rate segmen (%)": 65.04209127159946
       },
       {
         "Klaster": 2,
         "Jumlah uji": 2185,
-        "Approval (%)": 91.85,
-        "NPL disetujui (%)": 19.83,
-        "Default rate segmen (%)": 26.36
+        "Approval (%)": 91.85354691075514,
+        "Proksi NPL jumlah nasabah (%)": 19.83059292476333,
+        "Proksi NPL berbobot nilai (%)": 23.376491244837776,
+        "Default rate segmen (%)": 26.361556064073227
       }
     ],
-    "age_fairness_within_cluster": [
+    "policy_proxies_test": {
+      "global_aggregate_without_guardrail": {
+        "n_approved": 8246,
+        "n_bad_approved": 2760,
+        "approval_rate": 0.8391167192429022,
+        "bad_rate_count": 0.33470773708464713,
+        "bad_rate_value": 0.34620457507786917,
+        "approved_amount": 270517800.0
+      },
+      "a_global_single_guardrail": {
+        "n_approved": 6874,
+        "n_bad_approved": 1469,
+        "approval_rate": 0.6995013737661545,
+        "bad_rate_count": 0.2137038114634856,
+        "bad_rate_value": 0.22699371276566513,
+        "approved_amount": 225631800.0
+      },
+      "b_global_per_cluster_recommended": {
+        "n_approved": 7241,
+        "n_bad_approved": 1821,
+        "approval_rate": 0.7368474610766256,
+        "bad_rate_count": 0.2514846015743682,
+        "bad_rate_value": 0.27346359978517376,
+        "approved_amount": 240752700.0
+      },
+      "c_segment_models_per_cluster": {
+        "n_approved": 7335,
+        "n_bad_approved": 1898,
+        "approval_rate": 0.7464129439299888,
+        "bad_rate_count": 0.25875937286980233,
+        "bad_rate_value": 0.2764715701488108,
+        "approved_amount": 242623500.0
+      }
+    },
+    "age_fairness_within_cluster_policy_b": [
       {
         "Klaster": 0,
         "Kelompok usia": "<30",
         "n": 177,
-        "Approval (%)": 90.4,
-        "NPL disetujui (%)": 16.9
+        "Approval (%)": 90.3954802259887,
+        "Proksi NPL jumlah nasabah (%)": 16.875
       },
       {
         "Klaster": 0,
         "Kelompok usia": "30-44",
         "n": 1803,
-        "Approval (%)": 91.3,
-        "NPL disetujui (%)": 20.5
+        "Approval (%)": 91.34775374376039,
+        "Proksi NPL jumlah nasabah (%)": 20.522161505768064
       },
       {
         "Klaster": 0,
         "Kelompok usia": "45-59",
         "n": 1058,
-        "Approval (%)": 91.8,
-        "NPL disetujui (%)": 18.5
+        "Approval (%)": 91.77693761814744,
+        "Proksi NPL jumlah nasabah (%)": 18.537590113285273
       },
       {
         "Klaster": 0,
         "Kelompok usia": "60+",
         "n": 90,
-        "Approval (%)": 96.7,
-        "NPL disetujui (%)": 17.2
+        "Approval (%)": 96.66666666666667,
+        "Proksi NPL jumlah nasabah (%)": 17.24137931034483
       },
       {
         "Klaster": 1,
         "Kelompok usia": "<30",
         "n": 2977,
-        "Approval (%)": 51.0,
-        "NPL disetujui (%)": 36.1
+        "Approval (%)": 50.990930466913,
+        "Proksi NPL jumlah nasabah (%)": 36.100131752305664
       },
       {
         "Klaster": 1,
         "Kelompok usia": "30-44",
         "n": 1458,
-        "Approval (%)": 55.1,
-        "NPL disetujui (%)": 36.7
+        "Approval (%)": 55.07544581618655,
+        "Proksi NPL jumlah nasabah (%)": 36.73723536737236
       },
       {
         "Klaster": 1,
         "Kelompok usia": "45-59",
         "n": 79,
-        "Approval (%)": 60.8,
-        "NPL disetujui (%)": 41.7
+        "Approval (%)": 60.75949367088608,
+        "Proksi NPL jumlah nasabah (%)": 41.66666666666667
       },
       {
         "Klaster": 2,
         "Kelompok usia": "<30",
         "n": 168,
-        "Approval (%)": 92.9,
-        "NPL disetujui (%)": 34.6
+        "Approval (%)": 92.85714285714286,
+        "Proksi NPL jumlah nasabah (%)": 34.61538461538461
       },
       {
         "Klaster": 2,
         "Kelompok usia": "30-44",
         "n": 1226,
-        "Approval (%)": 91.1,
-        "NPL disetujui (%)": 21.5
+        "Approval (%)": 91.10929853181077,
+        "Proksi NPL jumlah nasabah (%)": 21.486123545210383
       },
       {
         "Klaster": 2,
         "Kelompok usia": "45-59",
         "n": 721,
-        "Approval (%)": 92.8,
-        "NPL disetujui (%)": 14.9
+        "Approval (%)": 92.7877947295423,
+        "Proksi NPL jumlah nasabah (%)": 14.947683109118087
       },
       {
         "Klaster": 2,
         "Kelompok usia": "60+",
         "n": 70,
-        "Approval (%)": 92.9,
-        "NPL disetujui (%)": 6.2
+        "Approval (%)": 92.85714285714286,
+        "Proksi NPL jumlah nasabah (%)": 6.153846153846154
       }
     ],
-    "age_fairness_overall": [
+    "age_fairness_lt30_vs_45plus_policy_b": [
       {
-        "kelompok_usia": "<30",
-        "n": 3322,
-        "Approval (%)": 55.2,
-        "NPL disetujui (%)": 34.3,
-        "Flag rate (%)": 44.8
+        "klaster": 0,
+        "n_lt30": 177,
+        "approval_lt30_pct": 90.3954802259887,
+        "n_45plus": 1148,
+        "approval_45plus_pct": 92.1602787456446,
+        "selisih_lt30_minus_45plus_pp": -1.7647985196558977
       },
       {
-        "kelompok_usia": "30-44",
-        "n": 4487,
-        "Approval (%)": 79.5,
-        "NPL disetujui (%)": 24.5,
-        "Flag rate (%)": 20.5
+        "klaster": 1,
+        "n_lt30": 2977,
+        "approval_lt30_pct": 50.990930466913,
+        "n_45plus": 79,
+        "approval_45plus_pct": 60.75949367088608,
+        "selisih_lt30_minus_45plus_pp": -9.76856320397308
       },
       {
-        "kelompok_usia": "45-59",
-        "n": 1858,
-        "Approval (%)": 90.9,
-        "NPL disetujui (%)": 17.8,
-        "Flag rate (%)": 9.1
-      },
-      {
-        "kelompok_usia": "60+",
-        "n": 160,
-        "Approval (%)": 95.0,
-        "NPL disetujui (%)": 12.5,
-        "Flag rate (%)": 5.0
+        "klaster": 2,
+        "n_lt30": 168,
+        "approval_lt30_pct": 92.85714285714286,
+        "n_45plus": 791,
+        "approval_45plus_pct": 92.79393173198483,
+        "selisih_lt30_minus_45plus_pp": 0.06321112515803406
       }
     ],
-    "employment_fairness": [
+    "age_standardization_policy_b": {
+      "approval_lt30_observed_pct": 55.20770620108368,
+      "approval_60plus_observed_pct": 95.0,
+      "cluster_weights_60plus": {
+        "0": 0.5625,
+        "2": 0.4375
+      },
+      "approval_lt30_standardized_to_60plus_cluster_mix_pct": 91.47245762711864,
+      "standardized_lt30_minus_60plus_pp": -3.5275423728813564,
+      "interpretation": "Standardisasi langsung memakai komposisi klaster nasabah 60+; selisih usia di dalam klaster dilaporkan terpisah."
+    },
+    "employment_fairness_policy_b": [
       {
         "status_pekerjaan": "Bekerja",
         "n": 6866,
-        "Approval (%)": 73.5,
-        "NPL disetujui (%)": 25.7,
-        "Flag rate (%)": 26.5
+        "approval_pct": 73.46344305272356,
+        "proksi_npl_jumlah_pct": 25.7137192704203
       },
       {
         "status_pekerjaan": "Mahasiswa",
         "n": 961,
-        "Approval (%)": 74.2,
-        "NPL disetujui (%)": 23.4,
-        "Flag rate (%)": 25.8
+        "approval_pct": 74.19354838709677,
+        "proksi_npl_jumlah_pct": 23.422159887798035
       },
       {
         "status_pekerjaan": "Wiraswasta",
         "n": 2000,
-        "Approval (%)": 74.2,
-        "NPL disetujui (%)": 24.1,
-        "Flag rate (%)": 25.8
+        "approval_pct": 74.2,
+        "proksi_npl_jumlah_pct": 24.056603773584907
       }
     ],
-    "age_disparity_summary": {
-      "overall_approval_gap_under_30_vs_60plus_pp": -39.8,
-      "weighted_within_cluster_absolute_gap_pp": 3.5437499999999984,
-      "interpretation": "Sebagian besar disparitas agregat konsisten dengan perbedaan komposisi klaster; selisih di dalam klaster lebih kecil."
+    "guardrail_npl_bootstrap_ci_policy_b": [
+      {
+        "klaster": 0,
+        "n_uji": 3128,
+        "n_disetujui": 2865,
+        "proksi_npl_jumlah": 0.19546247818499127,
+        "ci95_bawah": 0.1805325385323122,
+        "ci95_atas": 0.210328060545487,
+        "jumlah_resample_valid": 1000
+      },
+      {
+        "klaster": 1,
+        "n_uji": 4514,
+        "n_disetujui": 2369,
+        "proksi_npl_jumlah": 0.36428872942169693,
+        "ci95_bawah": 0.3449134299998555,
+        "ci95_atas": 0.38361902303025,
+        "jumlah_resample_valid": 1000
+      },
+      {
+        "klaster": 2,
+        "n_uji": 2185,
+        "n_disetujui": 2007,
+        "proksi_npl_jumlah": 0.1983059292476333,
+        "ci95_bawah": 0.17897515307664288,
+        "ci95_atas": 0.21467966284121567,
+        "jumlah_resample_valid": 1000
+      }
+    ],
+    "buffer_policy": {
+      "target_npl_train_abs": 0.34997837370242213,
+      "threshold_oof": {
+        "0": 0.99,
+        "1": 0.82,
+        "2": 0.99
+      },
+      "tanpa_buffer": {
+        "n_approved": 7241,
+        "n_bad_approved": 1821,
+        "approval_rate": 0.7368474610766256,
+        "bad_rate_count": 0.2514846015743682,
+        "bad_rate_value": 0.27346359978517376,
+        "approved_amount": 240752700.0
+      },
+      "dengan_buffer": {
+        "n_approved": 7109,
+        "n_bad_approved": 1701,
+        "approval_rate": 0.7234150808995624,
+        "bad_rate_count": 0.23927415951610634,
+        "bad_rate_value": 0.26200041854182565,
+        "approved_amount": 236535500.0
+      }
     },
-    "interest_rate_sensitivity": {
+    "frontier": [
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.05,
+        "target_npl_train_abs": 0.4190934764909424,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.99,
+        "approval_uji_pct": 83.91167192429022,
+        "proksi_npl_jumlah_uji_pct": 33.47077370846471,
+        "proksi_npl_nilai_uji_pct": 34.62045750778692,
+        "jumlah_disetujui_uji": 8246,
+        "jumlah_macet_disetujui_uji": 2760,
+        "penurunan_npl_rel_uji_pct": 24.125191872414597,
+        "approval_hilang_per_poin_npl_turun": 1.511722204248895,
+        "target_mengikat_oof": false,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.05,
+        "target_npl_train_abs": 0.4190934764909424,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.91,
+          "2": 0.99
+        },
+        "approval_uji_pct": 76.1778772768902,
+        "proksi_npl_jumlah_uji_pct": 27.184076943628106,
+        "proksi_npl_nilai_uji_pct": 29.148567706392605,
+        "jumlah_disetujui_uji": 7486,
+        "jumlah_macet_disetujui_uji": 2035,
+        "penurunan_npl_rel_uji_pct": 38.376488091111106,
+        "approval_hilang_per_poin_npl_turun": 1.407171669196671,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.1,
+        "target_npl_train_abs": 0.3970359250966823,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.99,
+        "approval_uji_pct": 83.91167192429022,
+        "proksi_npl_jumlah_uji_pct": 33.47077370846471,
+        "proksi_npl_nilai_uji_pct": 34.62045750778692,
+        "jumlah_disetujui_uji": 8246,
+        "jumlah_macet_disetujui_uji": 2760,
+        "penurunan_npl_rel_uji_pct": 24.125191872414597,
+        "approval_hilang_per_poin_npl_turun": 1.511722204248895,
+        "target_mengikat_oof": false,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.1,
+        "target_npl_train_abs": 0.3970359250966823,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.86,
+          "2": 0.99
+        },
+        "approval_uji_pct": 73.68474610766256,
+        "proksi_npl_jumlah_uji_pct": 25.14846015743682,
+        "proksi_npl_nilai_uji_pct": 27.346359978517377,
+        "jumlah_disetujui_uji": 7241,
+        "jumlah_macet_disetujui_uji": 1821,
+        "penurunan_npl_rel_uji_pct": 42.99102238359133,
+        "approval_hilang_per_poin_npl_turun": 1.387591546590501,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.15,
+        "target_npl_train_abs": 0.37497837370242215,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.99,
+        "approval_uji_pct": 83.91167192429022,
+        "proksi_npl_jumlah_uji_pct": 33.47077370846471,
+        "proksi_npl_nilai_uji_pct": 34.62045750778692,
+        "jumlah_disetujui_uji": 8246,
+        "jumlah_macet_disetujui_uji": 2760,
+        "penurunan_npl_rel_uji_pct": 24.125191872414597,
+        "approval_hilang_per_poin_npl_turun": 1.511722204248895,
+        "target_mengikat_oof": false,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.15,
+        "target_npl_train_abs": 0.37497837370242215,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.86,
+          "2": 0.99
+        },
+        "approval_uji_pct": 73.68474610766256,
+        "proksi_npl_jumlah_uji_pct": 25.14846015743682,
+        "proksi_npl_nilai_uji_pct": 27.346359978517377,
+        "jumlah_disetujui_uji": 7241,
+        "jumlah_macet_disetujui_uji": 1821,
+        "penurunan_npl_rel_uji_pct": 42.99102238359133,
+        "approval_hilang_per_poin_npl_turun": 1.387591546590501,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.2,
+        "target_npl_train_abs": 0.3529208223081621,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.99,
+        "approval_uji_pct": 83.91167192429022,
+        "proksi_npl_jumlah_uji_pct": 33.47077370846471,
+        "proksi_npl_nilai_uji_pct": 34.62045750778692,
+        "jumlah_disetujui_uji": 8246,
+        "jumlah_macet_disetujui_uji": 2760,
+        "penurunan_npl_rel_uji_pct": 24.125191872414597,
+        "approval_hilang_per_poin_npl_turun": 1.511722204248895,
+        "target_mengikat_oof": false,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.2,
+        "target_npl_train_abs": 0.3529208223081621,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.82,
+          "2": 0.99
+        },
+        "approval_uji_pct": 72.34150808995624,
+        "proksi_npl_jumlah_uji_pct": 23.927415951610634,
+        "proksi_npl_nilai_uji_pct": 26.200041854182565,
+        "jumlah_disetujui_uji": 7109,
+        "jumlah_macet_disetujui_uji": 1701,
+        "penurunan_npl_rel_uji_pct": 45.759004254561084,
+        "approval_hilang_per_poin_npl_turun": 1.370199438539283,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.25,
+        "target_npl_train_abs": 0.3308632709139019,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.98,
+        "approval_uji_pct": 80.79780197415285,
+        "proksi_npl_jumlah_uji_pct": 30.982367758186395,
+        "proksi_npl_nilai_uji_pct": 32.31525583498423,
+        "jumlah_disetujui_uji": 7940,
+        "jumlah_macet_disetujui_uji": 2460,
+        "penurunan_npl_rel_uji_pct": 29.766152719792917,
+        "approval_hilang_per_poin_npl_turun": 1.4623795078415058,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.25,
+        "target_npl_train_abs": 0.3308632709139019,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.76,
+          "2": 0.99
+        },
+        "approval_uji_pct": 70.32665106339677,
+        "proksi_npl_jumlah_uji_pct": 22.370134568079873,
+        "proksi_npl_nilai_uji_pct": 24.741841281963385,
+        "jumlah_disetujui_uji": 6911,
+        "jumlah_macet_disetujui_uji": 1546,
+        "penurunan_npl_rel_uji_pct": 49.289201291690674,
+        "approval_hilang_per_poin_npl_turun": 1.3647296816209347,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.3,
+        "target_npl_train_abs": 0.30880571951964175,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.95,
+        "approval_uji_pct": 77.50076320341915,
+        "proksi_npl_jumlah_uji_pct": 28.13813025210084,
+        "proksi_npl_nilai_uji_pct": 29.581888260463362,
+        "jumlah_disetujui_uji": 7616,
+        "jumlah_macet_disetujui_uji": 2143,
+        "penurunan_npl_rel_uji_pct": 36.21374717707152,
+        "approval_hilang_per_poin_npl_turun": 1.4084005159207862,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.3,
+        "target_npl_train_abs": 0.30880571951964175,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.76,
+          "2": 0.99
+        },
+        "approval_uji_pct": 70.32665106339677,
+        "proksi_npl_jumlah_uji_pct": 22.370134568079873,
+        "proksi_npl_nilai_uji_pct": 24.741841281963385,
+        "jumlah_disetujui_uji": 6911,
+        "jumlah_macet_disetujui_uji": 1546,
+        "penurunan_npl_rel_uji_pct": 49.289201291690674,
+        "approval_hilang_per_poin_npl_turun": 1.3647296816209347,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.35,
+        "target_npl_train_abs": 0.2867481681253817,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.94,
+        "approval_uji_pct": 75.43502594891626,
+        "proksi_npl_jumlah_uji_pct": 26.345609065155806,
+        "proksi_npl_nilai_uji_pct": 27.610386674476196,
+        "jumlah_disetujui_uji": 7413,
+        "jumlah_macet_disetujui_uji": 1953,
+        "penurunan_npl_rel_uji_pct": 40.277208700510705,
+        "approval_hilang_per_poin_npl_turun": 1.382575315083784,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.35,
+        "target_npl_train_abs": 0.2867481681253817,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.75,
+          "2": 0.99
+        },
+        "approval_uji_pct": 69.63467996336622,
+        "proksi_npl_jumlah_uji_pct": 21.847143065906767,
+        "proksi_npl_nilai_uji_pct": 24.26745517145337,
+        "jumlah_disetujui_uji": 6843,
+        "jumlah_macet_disetujui_uji": 1495,
+        "penurunan_npl_rel_uji_pct": 50.47476934056152,
+        "approval_hilang_per_poin_npl_turun": 1.3637519167784233,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.4,
+        "target_npl_train_abs": 0.26469061673112154,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.91,
+        "approval_uji_pct": 73.23700010176046,
+        "proksi_npl_jumlah_uji_pct": 24.343476448520214,
+        "proksi_npl_nilai_uji_pct": 25.61723298401609,
+        "jumlah_disetujui_uji": 7197,
+        "jumlah_macet_disetujui_uji": 1752,
+        "penurunan_npl_rel_uji_pct": 44.81583781785279,
+        "approval_hilang_per_poin_npl_turun": 1.3537395801529257,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.4,
+        "target_npl_train_abs": 0.26469061673112154,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.67,
+          "2": 0.99
+        },
+        "approval_uji_pct": 68.21003358095045,
+        "proksi_npl_jumlah_uji_pct": 20.96076383708787,
+        "proksi_npl_nilai_uji_pct": 23.603180124312008,
+        "jumlah_disetujui_uji": 6703,
+        "jumlah_macet_disetujui_uji": 1405,
+        "penurunan_npl_rel_uji_pct": 52.48410006296136,
+        "approval_hilang_per_poin_npl_turun": 1.3730747113058723,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.45,
+        "target_npl_train_abs": 0.24263306533686144,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.88,
+        "approval_uji_pct": 69.95013737661544,
+        "proksi_npl_jumlah_uji_pct": 21.37038114634856,
+        "proksi_npl_nilai_uji_pct": 22.699371276566513,
+        "jumlah_disetujui_uji": 6874,
+        "jumlah_macet_disetujui_uji": 1469,
+        "penurunan_npl_rel_uji_pct": 51.55553967124169,
+        "approval_hilang_per_poin_npl_turun": 1.3212926156584612,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.45,
+        "target_npl_train_abs": 0.24263306533686144,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.62,
+          "2": 0.99
+        },
+        "approval_uji_pct": 67.3348936603236,
+        "proksi_npl_jumlah_uji_pct": 20.538008160797943,
+        "proksi_npl_nilai_uji_pct": 23.201754168917937,
+        "jumlah_disetujui_uji": 6617,
+        "jumlah_macet_disetujui_uji": 1359,
+        "penurunan_npl_rel_uji_pct": 53.442443784045814,
+        "approval_hilang_per_poin_npl_turun": 1.3855736688575624,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.5,
+        "target_npl_train_abs": 0.22057551394260128,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.85,
+        "approval_uji_pct": 69.51256741630203,
+        "proksi_npl_jumlah_uji_pct": 20.933977455716587,
+        "proksi_npl_nilai_uji_pct": 22.216741159517078,
+        "jumlah_disetujui_uji": 6831,
+        "jumlah_macet_disetujui_uji": 1430,
+        "penurunan_npl_rel_uji_pct": 52.54482203983232,
+        "approval_hilang_per_poin_npl_turun": 1.3152938265495482,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.5,
+        "target_npl_train_abs": 0.22057551394260128,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.57,
+          "2": 0.99
+        },
+        "approval_uji_pct": 66.82609138088938,
+        "proksi_npl_jumlah_uji_pct": 20.283234353586113,
+        "proksi_npl_nilai_uji_pct": 23.029696411344258,
+        "jumlah_disetujui_uji": 6567,
+        "jumlah_macet_disetujui_uji": 1332,
+        "penurunan_npl_rel_uji_pct": 54.01998985174378,
+        "approval_hilang_per_poin_npl_turun": 1.3921114322762584,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.55,
+        "target_npl_train_abs": 0.19851796254834111,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.79,
+        "approval_uji_pct": 64.90281876462807,
+        "proksi_npl_jumlah_uji_pct": 16.572593289432426,
+        "proksi_npl_nilai_uji_pct": 17.408001324043855,
+        "jumlah_disetujui_uji": 6378,
+        "jumlah_macet_disetujui_uji": 1057,
+        "penurunan_npl_rel_uji_pct": 62.43163223638929,
+        "approval_hilang_per_poin_npl_turun": 1.274381338205373,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.55,
+        "target_npl_train_abs": 0.19851796254834111,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.98,
+          "1": 0.51,
+          "2": 0.98
+        },
+        "approval_uji_pct": 64.19049557342016,
+        "proksi_npl_jumlah_uji_pct": 18.246670894102728,
+        "proksi_npl_nilai_uji_pct": 21.180906018543045,
+        "jumlah_disetujui_uji": 6308,
+        "jumlah_macet_disetujui_uji": 1151,
+        "penurunan_npl_rel_uji_pct": 58.636670155398505,
+        "approval_hilang_per_poin_npl_turun": 1.3843976878820363,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.6,
+        "target_npl_train_abs": 0.17646041115408104,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.75,
+        "approval_uji_pct": 63.77327770428411,
+        "proksi_npl_jumlah_uji_pct": 15.525769905856071,
+        "proksi_npl_nilai_uji_pct": 16.129905383757993,
+        "jumlah_disetujui_uji": 6267,
+        "jumlah_macet_disetujui_uji": 973,
+        "penurunan_npl_rel_uji_pct": 64.8046733875784,
+        "approval_hilang_per_poin_npl_turun": 1.2672274448144116,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "penurunan_relatif",
+        "target": 0.6,
+        "target_npl_train_abs": 0.17646041115408104,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.94,
+          "1": 0.51,
+          "2": 0.95
+        },
+        "approval_uji_pct": 63.12201078660833,
+        "proksi_npl_jumlah_uji_pct": 16.911172013541833,
+        "proksi_npl_nilai_uji_pct": 19.456425763068054,
+        "jumlah_disetujui_uji": 6203,
+        "jumlah_macet_disetujui_uji": 1049,
+        "penurunan_npl_rel_uji_pct": 61.66410902489605,
+        "approval_hilang_per_poin_npl_turun": 1.355709459504283,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.3,
+        "target_npl_train_abs": 0.3,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.95,
+        "approval_uji_pct": 77.50076320341915,
+        "proksi_npl_jumlah_uji_pct": 28.13813025210084,
+        "proksi_npl_nilai_uji_pct": 29.581888260463362,
+        "jumlah_disetujui_uji": 7616,
+        "jumlah_macet_disetujui_uji": 2143,
+        "penurunan_npl_rel_uji_pct": 36.21374717707152,
+        "approval_hilang_per_poin_npl_turun": 1.4084005159207862,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.3,
+        "target_npl_train_abs": 0.3,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.75,
+          "2": 0.99
+        },
+        "approval_uji_pct": 69.63467996336622,
+        "proksi_npl_jumlah_uji_pct": 21.847143065906767,
+        "proksi_npl_nilai_uji_pct": 24.26745517145337,
+        "jumlah_disetujui_uji": 6843,
+        "jumlah_macet_disetujui_uji": 1495,
+        "penurunan_npl_rel_uji_pct": 50.47476934056152,
+        "approval_hilang_per_poin_npl_turun": 1.3637519167784233,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.25,
+        "target_npl_train_abs": 0.25,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.9,
+        "approval_uji_pct": 72.35168413554493,
+        "proksi_npl_jumlah_uji_pct": 23.60056258790436,
+        "proksi_npl_nilai_uji_pct": 24.91751508295626,
+        "jumlah_disetujui_uji": 7110,
+        "jumlah_macet_disetujui_uji": 1678,
+        "penurunan_npl_rel_uji_pct": 46.49994727766179,
+        "approval_hilang_per_poin_npl_turun": 1.3478702139749643,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.25,
+        "target_npl_train_abs": 0.25,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.67,
+          "2": 0.99
+        },
+        "approval_uji_pct": 68.21003358095045,
+        "proksi_npl_jumlah_uji_pct": 20.96076383708787,
+        "proksi_npl_nilai_uji_pct": 23.603180124312008,
+        "jumlah_disetujui_uji": 6703,
+        "jumlah_macet_disetujui_uji": 1405,
+        "penurunan_npl_rel_uji_pct": 52.48410006296136,
+        "approval_hilang_per_poin_npl_turun": 1.3730747113058723,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.2,
+        "target_npl_train_abs": 0.2,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.79,
+        "approval_uji_pct": 64.90281876462807,
+        "proksi_npl_jumlah_uji_pct": 16.572593289432426,
+        "proksi_npl_nilai_uji_pct": 17.408001324043855,
+        "jumlah_disetujui_uji": 6378,
+        "jumlah_macet_disetujui_uji": 1057,
+        "penurunan_npl_rel_uji_pct": 62.43163223638929,
+        "approval_hilang_per_poin_npl_turun": 1.274381338205373,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.2,
+        "target_npl_train_abs": 0.2,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.98,
+          "1": 0.51,
+          "2": 0.98
+        },
+        "approval_uji_pct": 64.19049557342016,
+        "proksi_npl_jumlah_uji_pct": 18.246670894102728,
+        "proksi_npl_nilai_uji_pct": 21.180906018543045,
+        "jumlah_disetujui_uji": 6308,
+        "jumlah_macet_disetujui_uji": 1151,
+        "penurunan_npl_rel_uji_pct": 58.636670155398505,
+        "approval_hilang_per_poin_npl_turun": 1.3843976878820363,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.15,
+        "target_npl_train_abs": 0.15,
+        "kebijakan": "global_aggregate",
+        "threshold_oof": 0.68,
+        "approval_uji_pct": 61.58542790271701,
+        "proksi_npl_jumlah_uji_pct": 13.81361533377396,
+        "proksi_npl_nilai_uji_pct": 14.473153325250344,
+        "jumlah_disetujui_uji": 6052,
+        "jumlah_macet_disetujui_uji": 836,
+        "penurunan_npl_rel_uji_pct": 68.68595204498347,
+        "approval_hilang_per_poin_npl_turun": 1.2678268115601024,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      },
+      {
+        "jenis_target": "npl_absolut",
+        "target": 0.15,
+        "target_npl_train_abs": 0.15,
+        "kebijakan": "global_per_cluster",
+        "threshold_oof": {
+          "0": 0.83,
+          "1": 0.46,
+          "2": 0.86
+        },
+        "approval_uji_pct": 60.05902106441437,
+        "proksi_npl_jumlah_uji_pct": 13.859708573364962,
+        "proksi_npl_nilai_uji_pct": 16.08035832958094,
+        "jumlah_disetujui_uji": 5902,
+        "jumlah_macet_disetujui_uji": 818,
+        "penurunan_npl_rel_uji_pct": 68.58146340243195,
+        "approval_hilang_per_poin_npl_turun": 1.3202124116442744,
+        "target_mengikat_oof": true,
+        "target_tercapai_oof": true
+      }
+    ],
+    "hard_rule_sensitivity": [
+      {
+        "hard_rule_pd": 0.95,
+        "jumlah_pd_ge_batas_uji": 2211,
+        "persen_pd_ge_batas_uji": 22.49923679658085,
+        "kebijakan": "global_aggregate_without_guardrail",
+        "threshold_oof": 0.95,
+        "n_approved": 7616,
+        "n_bad_approved": 2143,
+        "approval_rate": 0.7750076320341915,
+        "bad_rate_count": 0.2813813025210084,
+        "bad_rate_value": 0.2958188826046336,
+        "approved_amount": 250679400.0
+      },
+      {
+        "hard_rule_pd": 0.95,
+        "jumlah_pd_ge_batas_uji": 2211,
+        "persen_pd_ge_batas_uji": 22.49923679658085,
+        "kebijakan": "b_global_per_cluster_recommended",
+        "threshold_oof": {
+          "0": 0.95,
+          "1": 0.86,
+          "2": 0.95
+        },
+        "n_approved": 7074,
+        "n_bad_approved": 1655,
+        "approval_rate": 0.719853464943523,
+        "bad_rate_count": 0.2339553293751767,
+        "bad_rate_value": 0.25336510671433243,
+        "approved_amount": 234242200.0
+      },
+      {
+        "hard_rule_pd": 0.97,
+        "jumlah_pd_ge_batas_uji": 1935,
+        "persen_pd_ge_batas_uji": 19.690648214103998,
+        "kebijakan": "global_aggregate_without_guardrail",
+        "threshold_oof": 0.97,
+        "n_approved": 7892,
+        "n_bad_approved": 2412,
+        "approval_rate": 0.80309351785896,
+        "bad_rate_count": 0.30562595032944756,
+        "bad_rate_value": 0.3192903109697046,
+        "approved_amount": 259488300.0
+      },
+      {
+        "hard_rule_pd": 0.97,
+        "jumlah_pd_ge_batas_uji": 1935,
+        "persen_pd_ge_batas_uji": 19.690648214103998,
+        "kebijakan": "b_global_per_cluster_recommended",
+        "threshold_oof": {
+          "0": 0.96,
+          "1": 0.86,
+          "2": 0.96
+        },
+        "n_approved": 7137,
+        "n_bad_approved": 1717,
+        "approval_rate": 0.726264373664394,
+        "bad_rate_count": 0.2405772733641586,
+        "bad_rate_value": 0.2617395730542516,
+        "approved_amount": 236929400.0
+      },
+      {
+        "hard_rule_pd": 0.99,
+        "jumlah_pd_ge_batas_uji": 1581,
+        "persen_pd_ge_batas_uji": 16.08832807570978,
+        "kebijakan": "global_aggregate_without_guardrail",
+        "threshold_oof": 0.99,
+        "n_approved": 8246,
+        "n_bad_approved": 2760,
+        "approval_rate": 0.8391167192429022,
+        "bad_rate_count": 0.33470773708464713,
+        "bad_rate_value": 0.34620457507786917,
+        "approved_amount": 270517800.0
+      },
+      {
+        "hard_rule_pd": 0.99,
+        "jumlah_pd_ge_batas_uji": 1581,
+        "persen_pd_ge_batas_uji": 16.08832807570978,
+        "kebijakan": "b_global_per_cluster_recommended",
+        "threshold_oof": {
+          "0": 0.99,
+          "1": 0.86,
+          "2": 0.99
+        },
+        "n_approved": 7241,
+        "n_bad_approved": 1821,
+        "approval_rate": 0.7368474610766256,
+        "bad_rate_count": 0.2514846015743682,
+        "bad_rate_value": 0.27346359978517376,
+        "approved_amount": 240752700.0
+      }
+    ],
+    "cluster_without_interest_rate": {
+      "ari_train_vs_klaster_asli_train": 0.7957772593044693,
+      "silhouette_train": 0.1671127532580322,
+      "default_rate_uji_per_klaster_baru": [
+        {
+          "klaster_baru": 0,
+          "n_uji": 2989,
+          "default_rate_uji": 0.2730010036801606
+        },
+        {
+          "klaster_baru": 1,
+          "n_uji": 4649,
+          "default_rate_uji": 0.6328242632824264
+        },
+        {
+          "klaster_baru": 2,
+          "n_uji": 2189,
+          "default_rate_uji": 0.2635906806761078
+        }
+      ],
+      "narrative": "K-Means di-fit ulang pada data latih tanpa suku_bunga; random_state=42. Default rate klaster baru diukur pada data uji."
+    },
+    "classifier_without_interest_rate": {
       "dengan_suku_bunga": {
         "ROC-AUC": 0.9616652007617664,
-        "Brier": 0.07700167221004857
+        "Brier": 0.07700167221004858
       },
       "tanpa_suku_bunga": {
         "ROC-AUC": 0.9596694069427607,
@@ -596,28 +1386,388 @@
       },
       "delta_tanpa_minus_dengan": {
         "ROC-AUC": -0.00199579381900572,
-        "Brier": 0.0018803044351506232
+        "Brier": 0.0018803044351506093
       },
-      "komposisi_klaster": "Tetap; eksperimen sensitivitas hanya mengeluarkan suku_bunga dari Model Global, sedangkan K-Means dipertahankan."
+      "komposisi_klaster": "Komposisi tetap karena K-Means tidak diubah pada eksperimen klasifikasi."
+    },
+    "financial_scenarios": {
+      "label": "ASUMSI ILUSTRATIF, bukan target NPL",
+      "formula": "pendapatan_bunga=sum(jumlah_pinjaman*suku_bunga/100*tenor_asumsi/12); expected_loss=sum(jumlah_pinjaman*PD_terkalibrasi*LGD)",
+      "tenor_asumsi_bulan": [
+        6,
+        12,
+        24
+      ],
+      "lgd_skenario": [
+        0.3,
+        0.45,
+        0.7
+      ],
+      "ranges": [
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_min_bulan": 6,
+          "tenor_max_bulan": 24,
+          "lgd_skenario": [
+            0.3,
+            0.45,
+            0.7
+          ],
+          "expected_loss_min": 15013064.919674609,
+          "expected_loss_max": 35030484.81257409,
+          "laba_bersih_min": -18575455.047574088,
+          "laba_bersih_max": 50807054.1403254
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_min_bulan": 6,
+          "tenor_max_bulan": 24,
+          "lgd_skenario": [
+            0.3,
+            0.45,
+            0.7
+          ],
+          "expected_loss_min": 19268132.371460035,
+          "expected_loss_max": 44958975.53340675,
+          "laba_bersih_min": -27306613.72840675,
+          "laba_bersih_max": 51341314.84853996
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_min_bulan": 6,
+          "tenor_max_bulan": 24,
+          "lgd_skenario": [
+            0.3,
+            0.45,
+            0.7
+          ],
+          "expected_loss_min": 19989388.74164431,
+          "expected_loss_max": 46641907.06383673,
+          "laba_bersih_min": -28872441.93883673,
+          "laba_bersih_max": 51088471.75835569
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_min_bulan": 6,
+          "tenor_max_bulan": 24,
+          "lgd_skenario": [
+            0.3,
+            0.45,
+            0.7
+          ],
+          "expected_loss_min": 27636839.618059255,
+          "expected_loss_max": 64485959.10880493,
+          "laba_bersih_min": -44279349.14380493,
+          "laba_bersih_max": 53189600.24194073
+        }
+      ],
+      "scenarios": [
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 20206609.964999996,
+          "expected_loss_asumsi": 27636839.618059255,
+          "laba_bersih_asumsi": -7430229.653059259
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 20206609.964999996,
+          "expected_loss_asumsi": 41455259.42708889,
+          "laba_bersih_asumsi": -21248649.46208889
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 20206609.964999996,
+          "expected_loss_asumsi": 64485959.10880493,
+          "laba_bersih_asumsi": -44279349.14380493
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 40413219.92999999,
+          "expected_loss_asumsi": 27636839.618059255,
+          "laba_bersih_asumsi": 12776380.311940737
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 40413219.92999999,
+          "expected_loss_asumsi": 41455259.42708889,
+          "laba_bersih_asumsi": -1042039.4970888942
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 40413219.92999999,
+          "expected_loss_asumsi": 64485959.10880493,
+          "laba_bersih_asumsi": -24072739.178804934
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 80826439.85999998,
+          "expected_loss_asumsi": 27636839.618059255,
+          "laba_bersih_asumsi": 53189600.24194073
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 80826439.85999998,
+          "expected_loss_asumsi": 41455259.42708889,
+          "laba_bersih_asumsi": 39371180.4329111
+        },
+        {
+          "kebijakan": "global_aggregate_without_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 80826439.85999998,
+          "expected_loss_asumsi": 64485959.10880493,
+          "laba_bersih_asumsi": 16340480.751195058
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 16455029.765,
+          "expected_loss_asumsi": 15013064.919674609,
+          "laba_bersih_asumsi": 1441964.8453253917
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 16455029.765,
+          "expected_loss_asumsi": 22519597.379511915,
+          "laba_bersih_asumsi": -6064567.614511915
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 16455029.765,
+          "expected_loss_asumsi": 35030484.81257409,
+          "laba_bersih_asumsi": -18575455.047574088
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 32910059.53,
+          "expected_loss_asumsi": 15013064.919674609,
+          "laba_bersih_asumsi": 17896994.610325392
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 32910059.53,
+          "expected_loss_asumsi": 22519597.379511915,
+          "laba_bersih_asumsi": 10390462.150488086
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 32910059.53,
+          "expected_loss_asumsi": 35030484.81257409,
+          "laba_bersih_asumsi": -2120425.2825740874
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 65820119.06,
+          "expected_loss_asumsi": 15013064.919674609,
+          "laba_bersih_asumsi": 50807054.1403254
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 65820119.06,
+          "expected_loss_asumsi": 22519597.379511915,
+          "laba_bersih_asumsi": 43300521.68048809
+        },
+        {
+          "kebijakan": "a_global_single_guardrail",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 65820119.06,
+          "expected_loss_asumsi": 35030484.81257409,
+          "laba_bersih_asumsi": 30789634.247425914
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 17652361.805,
+          "expected_loss_asumsi": 19268132.371460035,
+          "laba_bersih_asumsi": -1615770.5664600357
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 17652361.805,
+          "expected_loss_asumsi": 28902198.557190053,
+          "laba_bersih_asumsi": -11249836.752190053
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 17652361.805,
+          "expected_loss_asumsi": 44958975.53340675,
+          "laba_bersih_asumsi": -27306613.72840675
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 35304723.61,
+          "expected_loss_asumsi": 19268132.371460035,
+          "laba_bersih_asumsi": 16036591.238539964
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 35304723.61,
+          "expected_loss_asumsi": 28902198.557190053,
+          "laba_bersih_asumsi": 6402525.052809946
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 35304723.61,
+          "expected_loss_asumsi": 44958975.53340675,
+          "laba_bersih_asumsi": -9654251.92340675
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 70609447.22,
+          "expected_loss_asumsi": 19268132.371460035,
+          "laba_bersih_asumsi": 51341314.84853996
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 70609447.22,
+          "expected_loss_asumsi": 28902198.557190053,
+          "laba_bersih_asumsi": 41707248.662809946
+        },
+        {
+          "kebijakan": "b_global_per_cluster_recommended",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 70609447.22,
+          "expected_loss_asumsi": 44958975.53340675,
+          "laba_bersih_asumsi": 25650471.68659325
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 17769465.125,
+          "expected_loss_asumsi": 19989388.74164431,
+          "laba_bersih_asumsi": -2219923.6166443117
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 17769465.125,
+          "expected_loss_asumsi": 29984083.112466473,
+          "laba_bersih_asumsi": -12214617.987466473
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 6,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 17769465.125,
+          "expected_loss_asumsi": 46641907.06383673,
+          "laba_bersih_asumsi": -28872441.93883673
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 35538930.25,
+          "expected_loss_asumsi": 19989388.74164431,
+          "laba_bersih_asumsi": 15549541.508355688
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 35538930.25,
+          "expected_loss_asumsi": 29984083.112466473,
+          "laba_bersih_asumsi": 5554847.137533527
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 12,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 35538930.25,
+          "expected_loss_asumsi": 46641907.06383673,
+          "laba_bersih_asumsi": -11102976.813836731
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.3,
+          "pendapatan_bunga_asumsi": 71077860.5,
+          "expected_loss_asumsi": 19989388.74164431,
+          "laba_bersih_asumsi": 51088471.75835569
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.45,
+          "pendapatan_bunga_asumsi": 71077860.5,
+          "expected_loss_asumsi": 29984083.112466473,
+          "laba_bersih_asumsi": 41093777.38753353
+        },
+        {
+          "kebijakan": "c_segment_models_per_cluster",
+          "tenor_asumsi_bulan": 24,
+          "lgd_asumsi": 0.7,
+          "pendapatan_bunga_asumsi": 71077860.5,
+          "expected_loss_asumsi": 46641907.06383673,
+          "laba_bersih_asumsi": 24435953.43616327
+        }
+      ],
+      "unit": "satuan jumlah_pinjaman dalam dataset; bukan proyeksi laba riil"
     },
     "cluster_composition_train_test": [
       {
         "cluster": 0,
         "Latih (%)": 31.989110523101978,
-        "Uji (%)": 31.830670601404293,
-        "Delta uji-latih (p.p.)": -0.15843992169768484
+        "Uji (%)": 31.830670601404293
       },
       {
         "cluster": 1,
         "Latih (%)": 45.61113372684714,
-        "Uji (%)": 45.93466978732065,
-        "Delta uji-latih (p.p.)": 0.3235360604735078
+        "Uji (%)": 45.93466978732065
       },
       {
         "cluster": 2,
         "Latih (%)": 22.399755750050883,
-        "Uji (%)": 22.23465961127506,
-        "Delta uji-latih (p.p.)": -0.16509613877582296
+        "Uji (%)": 22.23465961127506
       }
     ]
   },
@@ -659,6 +1809,11 @@
       "aset_tabungan",
       "tujuan_pinjaman_Konsolidasi Hutang",
       "catatan_negatif"
-    ]
+    ],
+    "policy_thresholds": {
+      "0": 0.99,
+      "1": 0.86,
+      "2": 0.99
+    }
   }
 }
